@@ -75,7 +75,7 @@ void main(){
  vec2 st=vec2(abs(2.*fract(2.*theta+.29)-1.),.988-asin(clamp(v.z,-1.,1.))*1.66);
  vec3 c=texture(vault,clamp(st,.004,.996)).rgb;
  c=mix(c,vec3(.62,.131,.083),1.-smoothstep(-.27,.055,st.y));
- float r=length(v-normalize(vec3(-.12,1.,.307)));
+ float r=length(v-normalize(vec3(-.173,1.,.312)));
  float sunEdge=1.-smoothstep(.048,.05,r);
  vec3 gold=vec3(1.,.793,.298);
  c=mix(c,vec3(.52,.127,.041),1.-smoothstep(.051,.052,r));
@@ -104,7 +104,7 @@ void main(){
  float a=curl(q),b=curl(q+vec2(.5,.5));
  float glint=smoothstep(.33,.89,sin(2.2*p.y+.8*p.x+clockTime));
  vec3 c=mix(vec3(.055,.109,.248),vec3(.097,.217,.404),.5+.35*sin(q.y*6.283)+.12*cos(q.x*3.1415));
- c=mix(c,vec3(.785,.784,.631),.73*a);
+ c=mix(c,vec3(.896,.813,.614),.8*a);
  c=mix(c,vec3(.957,.711,.286),(.39+.49*glint)*b);
  c=mix(c,vec3(.59,.59,.531),.26*smoothstep(18.,110.,t));
  frag=vec4(c,1.);gl_FragDepth=1.0001-.0425/t;
@@ -159,7 +159,8 @@ void main(){
   c=mix(vec3(.108,.05,.051),vec3(.736,.268,.097),k);
   if(m==16){
    c=mix(vec3(.096,.06,.083),vec3(.411,.172,.049),k);
-   c=mix(c,gold,.95*stripe(wp.z*2.25,.049));
+   c=mix(c,gold,.91*stripe(wp.z*2.25,.049));
+   if(wp.z>1.84&&wp.z<2.18)c=mix(c,red,.88);
    c=mix(c,gold,petals(uv*2.25));
   }else{
    c=mix(c,gold*.92,stripe(wp.z*1.6,.012)*.66);
@@ -174,6 +175,9 @@ void main(){
   c=mix(c,ink,.45*stripe(across*10.+.097*sin(15.*wp.z),.039));
   c=mix(c,cream,.62*stripe(wp.z*4.7,.039));
  }else if(m==6){
+  vec3 lineToPlayer=hero+vec3(0.,0.,1.)-eye;
+  float u=clamp(dot(wp-eye,lineToPlayer)/max(.001,dot(lineToPlayer,lineToPlayer)),0.,1.);
+  if((d<1.08 && wp.z>eye.z-1.)||(hero.x>0.&&length(wp-eye-u*lineToPlayer)<.58))discard;
   c=mix(vec3(.025,.128,.114),vec3(.124,.386,.194),smoothstep(.098,.52,k));
   c=mix(c,vec3(.614,.628,.17),smoothstep(.467,.954,k));
   c=mix(c,vec3(.975,.685,.175),.29*stripe((uv.x+.36*uv.y)*9.,.014));
@@ -234,7 +238,7 @@ void main(){
  float stroke=max(.89*edge,.56*smoothstep(.143,.452,sheen));
  c=mix(c,ink,stroke*(.936+.24*fine));
  c+=.135*fine+.10*(fibre.g-.5)+.128*mottle;
- c=mix(c,vec3(.997,.79,.341),.35*smoothstep(.924,.991,fibre.r+.22*(fibre.g-.5)));
+ c=mix(c,vec3(.997,.79,.341),.39*smoothstep(.896,.99,fibre.r+.39*(fibre.g-.5)));
  c*=1.-.136*dot(uv-.5,uv-.5);
  frag=vec4(c,1.);
 }

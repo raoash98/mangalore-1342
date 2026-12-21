@@ -89,6 +89,36 @@ function Harbour(canvas,gl) {
  const world=program(worldVS,worldFS), sea=program(projectionVS,seaFS), finish=program(projectionVS,finishFS);
  const t=gl.TEXTURE_2D,fb=gl.createFramebuffer(),pieces=new Map();
  let frame=null;
+ // The shore is a non-uniform surveyed grid. Use the very same triangles for foot contact and drawing.
+ let sample=null;
+ function beach(m,v){
+  const cols=403,rows=473,raw=new Uint16Array(v.buffer);
+  function at(i,k){return m.mn[k]+m.size[k]*raw[i*8+k]/65535}
+  const x=Array.from({length:cols},(_,i)=>at(i,0)),y=Array.from({length:rows},(_,i)=>at(i*cols,1));
+  const tri=new Uint32Array((cols-1)*(rows-1)*3/2);
+  let h=0;
+  for(let j=0;j<rows-2;j+=2)for(let i=0;i<cols-2;i+=2){
+   const a=j*cols+i,c=a+2*cols;
+   tri[h++]=a;tri[h++]=a+2;tri[h++]=c+2;tri[h++]=a;tri[h++]=c+2;tri[h++]=c;
+  }
+  const interval=(v,q)=>{
+   let lo=0,hi=v.length-1;
+   while(hi-lo>2){const mid=lo+2*Math.floor((hi-lo)/4);if(q>=v[mid])lo=mid;else hi=mid}
+   return lo;
+  };
+  sample=(u,v)=>{
+   const i=interval(x,u),j=interval(y,v),a=j*cols+i;
+   const s=(u-x[i])/(x[i+2]-x[i]),t=(v-y[j])/(y[j+2]-y[j]);
+   const h=at(a,2),d=at(a+cols*2+2,2);
+   return s>t?(1-s)*h+(s-t)*at(a+2,2)+t*d:(1-t)*h+(t-s)*at(a+cols*2,2)+s*d;
+  };
+  return tri;
+ }
+ function ground(x,y,fallback){
+  if(!sample||(x>14.5&&x<21.52&&y>10.1&&y<18.23))return fallback;
+  const y0=sample(x,y);
+  return Math.max(y0,sample(x-.12,y)-.012,sample(x+.12,y)-.012,sample(x,y+.12)-.012,sample(x,y-.12)-.012)+.009;
+ }
  function resize(width,height){
   if(frame && width===frame.w && height===frame.h)return;
   canvas.width=width;canvas.height=height;
@@ -114,6 +144,7 @@ function Harbour(canvas,gl) {
    }
    if(m.id.startsWith('Thatch |'))for(let i=6;i<v.length;i+=16)v[i]=5;
    if(/^Water jar/.test(m.id))for(let i=6;i<v.length;i+=16)v[i]=11;
+   if(m.id==='Shore | walk'&&m.vcount===403*473){ix=beach(m,v);m={...m,count:ix.length}}
    attach(m,v,ix,items);
   });
  }
@@ -156,5 +187,5 @@ function Harbour(canvas,gl) {
   bind(finish,'depthMap',frame.z,0);bind(finish,'colourMap',frame.rgb,1);bind(finish,'grain',textures.grain,2);
   gl.uniform2f(finish.l.pixel,1/frame.w,1/frame.h);screen();
  }
- return {mount,resize,draw};
+ return {mount,resize,draw,ground};
 }

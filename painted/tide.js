@@ -3,9 +3,9 @@
 const $=q=>document.querySelector(q),canvas=$('#port'),book=$('#book'),page=$('#page'),pin=$('#pin'),act=$('#act'),audio=window.folioAudio;
 const sites=[
  {title:'Pepper landing',art:'landing',label:'Weigh pepper',icon:'pepper',name:'Pepper',point:[13.54,10.04,1.94],view:[11.36,9.1,1.19,-.25]},
- {title:'Cloth bazaar',art:'market',label:'Print indigo cloth',icon:'indigo',name:'Indigo cloth',point:[19.52,24.55,2.5],view:[17.11,22.005,.83,-.1]},
- {title:'Garden well',art:'garden',label:'Draw water',icon:'water',name:'Water',point:[24.78,7.41,2.23],view:[23.1,10.2,2.66,-.18]},
- {title:'The boat',label:'Set sail',name:'The boat',icon:'sail',point:[6,17.27,1.46],view:[9.26,15.65,-1.1,-.23]}
+ {title:'Cloth bazaar',art:'market',label:'Print indigo cloth',icon:'indigo',name:'Indigo cloth',point:[19.52,24.55,2.5],view:[18.56,22,.44,-.125]},
+ {title:'Garden well',art:'garden',label:'Draw water',icon:'water',name:'Water',point:[24.78,7.41,2.23],view:[23.1,10.2,2.72,-.18]},
+ {title:'The boat',label:'Set sail',name:'The boat',icon:'sail',point:[5.9,17.38,.97],view:[9.26,15.65,-1.19,-.316]}
 ];
 let stage,walk,ready=false,mode='',dispose,tipTimeout,near=-1,visible=-1,third=false,paused=false;
 const keys=new Set(),start=[10.14,5.02,.015,-.027],p=[start[0],start[1],0],joy=[0,0],j=$('#stick i');
@@ -36,7 +36,7 @@ function show(kind,content){
 }
 function jump([x,y,a,b]){
  if(!walk.allowed(x,y)){say('The path is blocked.');return}
- p[0]=x;p[1]=y;p[2]=walk.floor(x,y);yaw=heading=a;pitch=b;
+ p[0]=x;p[1]=y;p[2]=stage.ground(x,y,walk.floor(x,y));yaw=heading=a;pitch=b;
  canvas.animate?.([{opacity:.32},{opacity:1}],{duration:370});
 }
 function visit(i){close();jump(sites[i].view);if(i<3&&!packed(i))say(sites[i].label+' · Tap the seal or press E')}
@@ -109,7 +109,7 @@ function steer(e){
 }
 stick.onpointerdown=e=>{thumb=e.pointerId;stick.setPointerCapture(thumb);steer(e)};stick.onpointermove=steer;
 stick.onlostpointercapture=()=>{thumb=null;joy.fill(0);j.style.translate='0 0'};
-function prompt(eye,axes,scale){
+function prompt(eye,axes,scale,avatar){
  const zone=p[1]>19?1:p[0]>21.5?2:0;
  if(zone!==region){region=zone;audio.scene(region);$('#area').textContent=sites[zone].title}
  let idx=-1,best=1e4;
@@ -127,7 +127,7 @@ function prompt(eye,axes,scale){
  const a=sites[idx].point,dx=a[0]-eye[0],dy=a[1]-eye[1],dz=a[2]-eye[2];
  const dot=k=>dx*axes[k]+dy*axes[k+1]+dz*axes[k+2],z=dot(6);
  const x=.5+dot(0)/(2*z*scale[0]),y=.5-dot(3)/(2*z*scale[1]);
- pin.hidden=z<.35||x<.053||x>.947||y<.21||y>.83;
+ pin.hidden=(avatar&&near===idx&&Math.abs(x-.5)<.113&&y>.32)||z<.35||x<.053||x>.947||y<.21||y>.83;
  if(!pin.hidden){
   if(visible!==idx){visible=idx;pin.innerHTML=svg(sites[idx].icon);pin.title=sites[idx].label;pin.setAttribute('aria-label',pin.title)}
   pin.style.left=(x*100)+'%';pin.style.top=(y*100)+'%';
@@ -151,7 +151,7 @@ function frame(now){
  const step=dt*(keys.has('shift')?4.25:2.46)/Math.max(1,Math.hypot(forward,across));
  const dx=step*(Math.sin(yaw)*forward+Math.cos(yaw)*across),dy=step*(Math.cos(yaw)*forward-Math.sin(yaw)*across);
  const dist=walk.move(p,dx,dy);
- p[2]+=(walk.floor(p[0],p[1])-p[2])*(1-Math.exp(-dt*25));
+ p[2]+=(stage.ground(p[0],p[1],walk.floor(p[0],p[1]))-p[2])*(1-Math.exp(-dt*36));
  if(dist>.0001){
   phase+=dist*5.4165;const dif=Math.atan2(dx,dy)-heading;
   heading+=Math.atan2(Math.sin(dif),Math.cos(dif))*(1-Math.exp(-dt*13));
@@ -166,12 +166,12 @@ function frame(now){
    offset=r;
   }
  }
- const avatar=offset>1.12;
+ const avatar=offset>1.95;
  if(!avatar)offset=0;
- const z=p[2]+(avatar?1.13:1.645)+(dist&&!avatar?.023*Math.sin(phase*2):0);
+ const z=p[2]+(avatar?1.06:1.645)+(dist&&!avatar?.023*Math.sin(phase*2):0);
  const eye=[p[0]-axes[6]*offset,p[1]-axes[7]*offset,z-axes[8]*offset];
  stage.draw(eye,axes,scale,time,avatar?{pos:p,yaw:heading,phase,reach,moving:dist>0}:null);
- prompt(eye,axes,scale);
+ prompt(eye,axes,scale,avatar);
  if(time>9)$('#tips').style.opacity=0;
  requestAnimationFrame(frame);
 }
@@ -198,6 +198,7 @@ async function open(){
  const [meta,raw,imgs]=await files;
  stage.mount(meta,raw,imgs);walk=makeWalk(meta.bank);jump(start);ledger();
  progress.value=100;ready=true;
+ for(const src of ['market.webp','garden.webp']){const im=new Image();im.src=src;im.decode().catch(()=>{})}
  frame(performance.now());
  requestAnimationFrame(()=>{const l=$('#loading');$('#play').hidden=false;l.style.pointerEvents='none';l.style.opacity=0;setTimeout(()=>l.hidden=true,600)});
 }
