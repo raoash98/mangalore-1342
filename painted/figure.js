@@ -271,7 +271,7 @@ for(const sign of [-1,1]){
 }
 
 end('body');
-// Indigo waist and gathered cloth. The waist and the two drawers move independently.
+// Indigo waist and gathered cloth. The overlap lifts independently of the legs.
 begin();
 turned(ivory,[[-8,16.91,10.88],[-3,18.71,12.3],[1,17.82,12.17],[6,15.62,11.37]],26,(p,a,j)=>[p[0],p[1],p[2]+(3-j)*.69*S(3*a)]);
 band(blue,6.93,16.63,11.89,10.18,22);
@@ -292,18 +292,19 @@ end('purse');
 for(const d of [-1,1]){
   const side=d>0?'R':'L';
   begin();
-  // Short-trouser silhouette of the tied cloth, with a fine corrugated hem
-  const fold=(p,a,j)=>{
-    const b=(.42+.58*S(10*a+.2*j))*(j<1?.22:1);
-    return [p[0]+b*C(a),p[1]+b*S(a),p[2]+.79*C(a)]
-  };
-  turned((i,j)=>{
-    const f=.915+.085*S(T*10*i/32+.2*j);
-    return mul(hex(j>0?ivory:buff),f)
-  },[[-44.04,6.66,6.91],[-41.69,8.12,8.71],[-36,8.76,9.46],[-27,8.61,10.54],[-18,9.88,11.55],[-9,10.16,11.51],[-3,9.95,11.32],[2.27,9.55,10.36],[6.72,5.26,6.62]],32,fold);
-  for(const [z,h,a,b,t] of [[-42.85,1.08,8.41,9.25,gold],[-40.43,2.87,8.97,9.8,red],[-38.52,.62,9.26,10.03,brass],[-36.88,.69,9.34,10.19,buff]]){
-    turned(t,[[z-h/2,a,b],[z+h/2,a+.17,b+.22]],26,(p,a)=>[p[0]+C(a)*.34,p[1]+S(a)*.34,p[2]+.82*C(a)],false)
-  }
+  // A tuck at the inner knee lifts the selvedge. The striped edge and
+  // linen share a surface so the border follows the folds through a stride.
+  turned(skin,[[-45.2,4.7,4.98],[-41,5.84,6.19],[-34,6.47,6.71],[-25,7.18,7.65]],12);
+  const hem=[[-42,7.31,7.91,buff],[-41.24,8.32,8.93,ivory],[-40.38,8.83,9.34,brass],
+   [-40,8.96,9.46,red],[-37.65,9.43,9.91,red],[-37.14,9.56,10.12,gold],
+   [-36.62,9.68,10.31,ivory],[-36.09,9.76,10.38,ivory],[-35.7,9.81,10.4,red],
+   [-35.25,9.87,10.43,ivory],[-31,10.29,10.86,ivory],[-23,10.71,11.64,ivory],
+   [-13,10.56,11.77,ivory],[-5,10,11.62,ivory],[1.86,9.11,10.12,ivory],[6.71,5.36,6.6,buff]];
+  const crease=(a,z)=>S(5*a-d*(.177*z+.0015*z*z)+.42*S(3*a));
+  turned((i,j)=>mul(hex(hem[j][3]),.944+.056*crease(i*T/24,hem[j][0])),hem.map(r=>r.slice(0,3)),24,(p,a)=>{
+    const v=Math.min(1,Math.max(0,-p[2]/39)),b=.61*crease(a,p[2]);
+    return [p[0]+b*C(a),p[1]+b*S(a),p[2]+v*(2.2-5.64*C(a)*d+1.71*S(a)-.82*C(2*a))]
+  });
   end('thigh'+side);
   begin();
   turned(skin,[[-41.1,3.11,3.09],[-35.17,3.08,3.01],[-29.72,3.37,3.82],[-17.02,5.26,5.72,0,-.59],[-11.3,5.63,5.84,0,-.44],[-5,5.32,5.71],[.6,5.81,6.17],[3.52,4.69,4.72]],13);
@@ -357,7 +358,26 @@ function pennant(id,f,base,trim,fringe){
 }
 pennant('headTie',(s,t)=>[-t*7.71+s*(1.58+3.61*t)+1.4*S(6*t),-t*15.63+1.07*s,-17.7*t+2.45*S(6*t)+s*1.72],red,wine,true);
 pennant('tieFold',(s,t)=>[t*3.94+s*(2.56+1.78*t),-t*13.62+s,-13.4*t+2.96*S(5*t)-s*1.27],flame,red,false);
-pennant('frontPleat',(s,t)=>[1.42+s*(2.7+t*3.91),12.72+4.41*t+1.57*S(t*3.14)+.71*C(s*11),-28.44*t+.86*s],ivory,red,false);
+// A broad lap turns from the outer knee into the opposite side of the belt.
+// The fine umber pinches converge at the tuck, like ink on cream paper.
+for(const side of [-1,1]){
+  begin();
+  const rows=[[1,brass],[.981,ivory],[.965,ivory],[.953,red],[.904,red],
+    [.893,gold],[.872,ivory],[.861,red],[.847,ivory],[.73,ivory],[.681,ivory],
+    [.657,0x834622],[.649,0x75411c],[.631,ivory],[.48,ivory],[.38,ivory],
+    [.361,0x9d5c32],[.351,ivory],[.24,ivory],[.11,ivory],[0,ivory]];
+  const surface=rows.map(([u],j)=>seq(24,i=>{
+    const t=i/23,a=PI*(1.235*t-.196),
+      drop=side<0?47.4:43.7,
+      z=.82-u*drop*(1-Math.pow(t,1.36)),
+      k=Math.min(1,Math.max(0,-z/13)),
+      f=(j===11||j===16?-.39:j===10||j===15?.61:0)*S(PI*t),
+      x=-C(a)*(17.01+3.86*k+f-3.37*u*u*(side>0?1:0)),y=S(a)*(12.21+2.68*k+f)+.62*k;
+    return [-side*x,side*y,z]
+  }));
+  grid((i,j)=>rows[j][1],surface,false);
+  end(side<0?'backPleat':'frontPleat')
+}
 pennant('beltTie',(s,t)=>[-10.08*t+s*(2.1+2.61*t),-8.68*t+s*1.41+2.34*S(6*t),-24.3*t+1.42*s],blue,navy,true);
 // One phase unit is one step. Hold a planted foot stationary over 58 cm
 // walking or 130 cm running, then fold the leg and sweep the heel through.
@@ -392,24 +412,25 @@ window.courierParts=function(phase=0,moving=false,time=0,reach=0,run=0){
   function add(id,matrix){out.push({...parts[id],matrix});return matrix}
   const w=clamp(+moving),g=clamp(run),sprint=w*g,q=((phase%T)+T)%T,r=clamp(reach),
         stride=w*C(q),weight=w*S(q+.69*g),wind=S(time*3.47)+(.62*w+.46*sprint)*S(2*q-.51),
-        breath=S(2.37*time),lean=.064*w+.179*sprint,
-        H=lerp(87,lerp(84.12-2.47*C(2*q-.28),82-5.48*C(2*q-1.46),g),w)-2.49*r,
-        dx=(2.38-.85*g)*weight,twist=(.101+.145*g)*w*C(q-.12),
-        hips=add('belt',mat(dx,0,H,0,-.04*weight,(.079+.069*g)*stride)),
-        chest=add('body',mat(dx,0,H+.29*breath,-lean-.141*r-.008*breath+.023*sprint*S(2*q),.024*weight+(1-w)*(.031+.014*S(time*1.89)),-twist-.079*r)),
-        neck=chain(chest,0,1.91,67.04,.68*lean+.068*r+.011*S(time*1.83),-.018*weight,.72*twist+.055*S(1.88*time));
+        rest=1-w,breath=S(2.37*time),lean=.064*w+.179*sprint,
+        H=lerp(86.52,lerp(84.12-2.47*C(2*q-.28),82-5.48*C(2*q-1.46),g),w)-2.49*r,
+        dx=(2.38-.85*g)*weight+rest*(4.81+.45*S(time*1.27)),twist=(.101+.145*g)*w*C(q-.12),
+        hips=add('belt',mat(dx,0,H,0,-.04*weight-.067*rest,(.079+.069*g)*stride-.086*rest)),
+        chest=add('body',mat(dx,0,H+.29*breath,-lean-.141*r-.008*breath+.023*sprint*S(2*q),.024*weight+rest*(.051+.012*S(time*1.89)),-twist-.079*r-.073*rest)),
+        neck=chain(chest,0,1.91,67.04,.68*lean+.068*r+.011*S(time*1.83),-.018*weight-.067*rest,.72*twist+.055*S(1.88*time)-.191*rest);
   add('face',neck);add('eyes',blink(neck,time));add('turban',neck);
   add('headTie',chain(neck,-5.51,-12.28,10.49,-.19*w-.43*sprint+.086*wind,.13+.09*wind,.16*wind));
   add('tieFold',chain(neck,-4.51,-12.26,10.49,-.17*w-.31*sprint+.091*S(time*3.47+.81)+.065*w*S(2*q-1.31),.014*wind,.08*wind));
   add('purse',chain(hips,0,0,0,.055*weight,.02*stride,-.061*stride));
-  add('frontPleat',chain(hips,0,0,2.87,.25*Math.abs(stride)+.065*w+sprint*(.35-.16*C(2*q-1.24))-.05*r,.043*weight));
+  add('frontPleat',chain(hips,0,0,1.88,.148*rest+.23*Math.abs(stride)+.168*w+sprint*(.23-.13*C(2*q-1.24))-.05*r,.043*weight));
+  add('backPleat',chain(hips,0,0,1.53,.053*rest-.078*Math.abs(stride)-.02*w-sprint*(.096-.078*C(2*q-.51)),-.036*weight));
   add('beltTie',chain(hips,-9.72,-9.42,8.11,-.17-.18*w-.59*sprint+.112*wind,.071*wind,.093*wind));
   for(const d of [-1,1]){
     const suffix=d>0?'R':'L',t=(q/PI+(d>0?0:1))%2,
           walk=ankle(t,walkArc),rush=g?ankle(t,runArc):walk,
-          py=d*stride*(.7+.59*g),px=d*8.84+dx,pz=H+.35*d*weight,
+          py=d*(stride*(.7+.59*g)-.76*rest),px=d*8.84+dx,pz=H+d*(.35*weight+.6*rest),
           pitch=w*lerp(walk[2],rush[2],g),
-          ax=d*lerp(12.39,8.84-2.24*g,w),ay=lerp(d*4.4,lerp(walk[0],rush[0],g),w),
+          ax=d*lerp(d>0?12.9:14.35,8.84-2.24*g,w),ay=lerp(d>0?-6.2:12.39,lerp(walk[0],rush[0],g),w),
           bx=ax-px,by=ay-py,
           az=Math.max(ground(pitch)+w*lerp(walk[1],rush[1],g),pz-Math.sqrt(81.96**2-bx*bx-by*by)),
           bz=pz-az,L=hypot(bx,bz),D=hypot(L,by),
@@ -417,12 +438,12 @@ window.courierParts=function(phase=0,moving=false,time=0,reach=0,run=0){
     // Both links share the same lateral plane and meet exactly at the knee.
     const A=add('thigh'+suffix,mat(px,py,pz,a,b));
     add('shin'+suffix,chain(A,0,0,-41,2*(atan2(by,L)-a)));
-    add('foot'+suffix,mat(ax,ay,az,pitch,0,-(.104-.06*sprint)*d));
+    add('foot'+suffix,mat(ax,ay,az,pitch,0,-(.104-.06*sprint+rest*(d>0?.037:.204))*d));
     const swing=d*w*C(q+.20*g),
-          upper=add('upper'+suffix,chain(chest,18.73*d,0,44.07-.64*d*(1-w),
-            -.199-(.472+.319*g)*swing-(1-w)*(.053*breath+.103*d)+r*(d>0?1.354:-.115),
-            -(.165+.023*breath+.053*sprint)*d,-.067*d));
-    add('fore'+suffix,chain(upper,0,0,-24.54,.532+.785*sprint-(.174+.113*g)*swing+.092*r+(1-w)*(.14*d+.055*S(time*1.97)),.154*d-.055*r,-(.184-.07*sprint)*d))
+          upper=add('upper'+suffix,chain(chest,18.73*d,0,44.07-.29*d*rest,
+            -.199-(.472+.319*g)*swing-rest*(.028*breath+.093*d+.066)+r*(d>0?1.354:-.115),
+            -(.165+.023*breath+.053*sprint+rest*(d<0?.067:-.018))*d,-.067*d));
+    add('fore'+suffix,chain(upper,0,0,-24.54,.532+.785*sprint-(.174+.113*g)*swing+.092*r+rest*(.17*d+.126+.033*S(time*1.97)),(.154+.103*rest)*d-.055*r,-(.184-.07*sprint+.105*rest)*d))
   }
   return out;
 };

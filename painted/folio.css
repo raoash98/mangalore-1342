@@ -98,3 +98,16 @@ header{margin-left:max(19px,env(safe-area-inset-left));margin-right:max(19px,env
 @media(max-width:357px){.brand{font-size:16px}.brand small{font-size:7px}nav{gap:4px}nav button,#map{width:31px;height:31px}header{margin-inline:12px}}
 @media(max-height:480px){.brand{font-size:19px}.brand svg{width:30px;height:30px}#notice{top:60px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Keep the mast and the tip of the pennant clear. */
+nav{position:fixed;right:max(23px,env(safe-area-inset-right));bottom:max(23px,env(safe-area-inset-bottom));gap:4px;border:1px solid #f4bd61;border-radius:25px;box-shadow:0 0 0 2px #411820,0 2px 8px #37132244;background:#211629ec;padding:2px 4px}
+nav button,nav #map{background:transparent;box-shadow:none;border:none}
+nav #map{padding-inline:10px 13px}
+nav #map:hover,nav button:hover,nav button[aria-pressed=true]{background:#8c2c20}
+#tips{bottom:82px;right:22px}
+@media(max-width:750px),(pointer:coarse){
+ nav{bottom:max(24px,env(safe-area-inset-bottom));right:max(17px,env(safe-area-inset-right));gap:1px}
+ nav #map{padding:0}
+ nav button,nav #map{width:37px;height:37px}
+}
+@media(max-width:360px){nav button,nav #map{width:32px;height:35px}#stick{width:84px;height:84px;left:18px}}

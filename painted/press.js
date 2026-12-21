@@ -149,6 +149,8 @@ function Harbour(canvas,gl) {
   const omit=new Set([1,2,3,15,18,20,22,26,27,29,55,57,59,60,62,63,64,66,67,68,69,79,82]);
   meta.meshes=meta.meshes.filter((m,i)=>!(i>=4&&i<=14)&&!omit.has(i));
   for(const m of meta.meshes)if(m.id.startsWith('River canoe'))m.instances=m.instances.filter(a=>a[14]<0||a[14]>22);
+  const bales=meta.meshes.find(m=>m.id==='Pepper bale');
+  bales.instances=bales.instances.filter(a=>a[13]>7);
   unpackTerrain(meta,raw,(m,v,ix,items)=>{
    if(/Offshore|Transfer boat|River canoe/.test(m.id)){
     for(let i=6;i<v.length;i+=16){if(v[i]===3)v[i]=16;if(v[i]===10)v[i]=17}
@@ -174,7 +176,9 @@ function Harbour(canvas,gl) {
   build('ship',riverShip(),[1.3,12.87,0],-1.265);
   build('palm',palmParts(),[6,3.38,ground(6,3.38,.23)-.07],-1.33);
   build('porch',porchParts());
+  build('awning',awningParts());
   build('edge',quayStones(makeWalk(meta.bank).bank,ground));
+  bakeShade();
  }
  // Prepare the pose once. Both the light and eye passes draw those same matrices.
  const shade=program(shadeVS,shadeFS);
@@ -190,6 +194,29 @@ function Harbour(canvas,gl) {
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not prepare character lighting.');
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(t,null);
+ // The sun is fixed. Trace the print of the roof timbers and palms on the ground once.
+ function bakeShade(){
+  const edge=2048,depth=gl.createTexture(),target=gl.createFramebuffer();
+  textures.baked=depth;
+  gl.bindTexture(t,depth);
+  gl.texImage2D(t,0,gl.DEPTH_COMPONENT24,edge,edge,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  for(const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(t,f,gl.LINEAR);
+  for(const f of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,f,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(t,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,t,depth,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not expose the harbour shadows.');
+  const light=program(impressionVS,shadeFS);
+  gl.viewport(0,0,edge,edge);gl.enable(gl.DEPTH_TEST);
+  gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(light.id);
+  drawScene(light,[16,16,2],null,null,false,true);
+  gl.uniform3f(light.l.low,0,0,0);gl.uniform3f(light.l.extent,1,1,1);
+  drawParts(light,decor.filter(part=>part.kind<21||part.kind===24));
+  gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.deleteFramebuffer(target);gl.deleteProgram(light.id);
+ }
  const origins=new Float32Array(18);
  function pose(body,clock){
   const a=Math.cos(body.yaw),b=Math.sin(body.yaw);
@@ -209,6 +236,20 @@ function Harbour(canvas,gl) {
    const m=part.matrix,x=entry.mat;x.set(m);
    for(let i=0;i<16;i+=4){x[i]=m[i]*a+m[i+1]*b;x[i+1]=-m[i]*b+m[i+1]*a}
    for(let i=0;i<3;i++)x[12+i]+=body.pos[i];
+   // Follow the actual slope under both feet, including the front of a sandal.
+   if(/^(foot|ankle|shin)/.test(part.id) && body.pos[0]<12.2){
+    if(part.id.startsWith('shin')){
+     const u=x[12]-.395*x[8],v=x[13]-.395*x[9];
+     const dz=ground(u,v,body.pos[2])-body.pos[2];
+     x[10]-=Math.min(.095,Math.max(-.095,dz))/.395;
+    }else{
+     const u=x[12],v=x[13],z=body.pos[2],h=ground(u,v,z);
+     const slope=(a,b)=>Math.min(.3,Math.max(-.3,(ground(u+a,v+b,z)-ground(u-a,v-b,z))/.18));
+     x[14]+=Math.min(.092,Math.max(-.092,h-z))-.005;
+     const l=slope(.09,0),m=slope(0,.09);
+     x[2]+=l*x[0]+m*x[1];x[6]+=l*x[4]+m*x[5];
+    }
+   }
    return entry;
   });
  }
@@ -249,6 +290,7 @@ function Harbour(canvas,gl) {
   gl.uniform3fv(world.l.hero,h?h.pos:[-800,-800,0]);
   gl.uniform3fv(world.l['figures[0]'],origins);bind(world,'silhouettes',atlas,3);
   const visible=decor.filter(part=>inFrame(eye,axes,scale,part));
+  bind(world,'harbourShade',textures.baked,5);
   bind(world,'sailArt',textures.print,4);
   if(visible.some(part=>part.kind===21)&&imprint.update(clock))
    gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,imprint.canvas);

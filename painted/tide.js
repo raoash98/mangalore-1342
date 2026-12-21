@@ -12,6 +12,7 @@ const start=[10,5.25,-1.33,-.009],p=[10,5.25,0],keys=new Set(),joy=[0,0],stick=$
 const still=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 let stage,walk,town,ready=false,mode='',third=true,tipTimeout,clear=false,paused=false;
 let yaw=start[2],pitch=start[3],heading=yaw,phase=0,time=0,region=-1,drag=null,thumb=null,prev=0,lastStep=0;
+let openingYaw=0;
 let dimension='',quality=1,slow=0,arm=1,zoom=3.88,turnSpeed=0,forward=0,side=0,run=0,gait=0,opening=1,depart=false,manual=false,lean=0;
 function say(message){
  clearTimeout(tipTimeout);const a=$('#notice');a.textContent=message;a.style.opacity=1;
@@ -33,9 +34,10 @@ function jump(view){
  const [x,y,a,b]=view;
  if(!walk.allowed(x,y)){say('The path is blocked.');return}
  p[0]=x;p[1]=y;p[2]=stage.ground(x,y,walk.floor(x,y));
- yaw=a;heading=view===start?-.77:a;pitch=b;
+ openingYaw=third&&view===start?.326*clamp((1.43-innerWidth/max(1,innerHeight))/.94,0,1):0;
+ yaw=a+openingYaw;heading=view===start?-.365:a;pitch=b;
  opening=third&&view===start?1:0;manual=false;depart=false;
- arm=1;zoom=3.88;run=gait=phase=lastStep=lean=0;
+ arm=1;zoom=4.09;run=gait=phase=lastStep=lean=0;
  if(ready&&!still)canvas.animate?.([{opacity:.34},{opacity:1}],{duration:350});
 }
 function atlas(){
@@ -117,7 +119,7 @@ function step(dt){
  const strength=hypot(ahead,across);
  if(strength>.01||abs(turnSpeed)>.03)depart=true;
  if(depart){
-  if(!manual) pitch=follow(pitch,third?-.235:-.042,3,dt);
+  if(!manual) pitch=follow(pitch,third?-.177:-.042,3,dt);
   opening=follow(opening,0,3.1,dt);
  }
  const fast=keys.has('shift')?1:clamp((deflect-.76)/.24,0,1);
@@ -142,29 +144,33 @@ function step(dt){
 }
 function paint(dt){
  const ratio=innerWidth/max(1,innerHeight),narrow=clamp((1.62-ratio)/1.05,0,1);
+ if(opening>.999&&!depart){
+  const nextYaw=.326*clamp((1.43-ratio)/.94,0,1);
+  yaw+=nextYaw-openingYaw;openingYaw=nextYaw;
+ }
  const axes=cameraAxes(yaw,pitch);
- const v=third?max(.444,min(.86,.63/ratio))+.066*(1-opening)+.03*lean:max(.54,min(.85,.73/ratio))+.033*lean;
+ const v=third?max(.447,min(.91,.65/ratio))+.066*(1-opening)+.03*lean:max(.54,min(.85,.73/ratio))+.033*lean;
  const scale=[ratio*v,v];
  let eye,actor=null;
  if(third){
   const reach=(zoom+.28*lean)*(1-.183*narrow);
-  const shift=(.36+1.06*opening)*(1-.75*narrow);
+  const shift=(.36+1.115*opening)*(1-.485*narrow);
   const dx=-axes[6]*reach+axes[0]*shift,dy=-axes[7]*reach+axes[1]*shift,dz=-axes[8]*reach;
-  const focus=1.124+.497*opening;
+  const focus=1.124+.454*opening;
   const [x,y,h]=p;
   let bound=stage.clearance(x,y,h+focus,dx,dy,dz);
   // The shore is open behind the character. Only solid objects shorten the boom.
   for(let f=.08;f<bound;f+=.032){
    const X=x+dx*f,Y=y+dy*f,Z=h+focus+dz*f;
-   if(Z<.26||(X>=4.63&&X<8.76&&Y<2.52&&Y>-.96)||
+   if(Z<.26||(X>6.59&&X<8.47&&Y>12.8&&Y<15.58)||(X>=4.63&&X<8.76&&Y<2.52&&Y>-.96)||
     (X>0&&X<30&&Y>0&&Y<30&&Z<walk.floor(X,Y)+.25)){
     bound=max(0,f-.064);break;
    }
   }
   arm=min(bound,follow(arm,bound,6.6,dt));
-  const length=arm*reach,close=clamp((1.54-length)/1.14,0,1);
+  const length=arm*reach,close=clamp((1.82-length)/1.14,0,1);
   eye=[x+dx*arm,y+dy*arm,h+focus+(1.614-focus)*close+dz*arm];
-  if(length>.85)actor={role:'Courier',pos:p,yaw:heading,phase,run,moving:gait};
+  if(length>.59)actor={role:'Courier',pos:p,yaw:heading,phase,run,moving:gait};
  }else{
   eye=[p[0],p[1],p[2]+1.633+(still?0:gait*(.012+.01*run)*sin(2*phase))];
  }
@@ -187,7 +193,7 @@ function frame(now){
  const n=max(1,Math.ceil(dt*64));
  for(let k=0;k<n;k++)step(dt/n);
  paint(dt);
- if(time>7||depart)$('#tips').style.opacity=0;
+ if((time>6||depart)&&!$('#tips').hidden)$('#tips').style.opacity=0;
 }
 function fail(e){
  ready=false;console.error(e);$('#play').hidden=true;const l=$('#loading');l.hidden=false;l.style.opacity=1;l.style.pointerEvents='auto';
