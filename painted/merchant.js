@@ -44,7 +44,7 @@ gem(0,14.5,45.1,2.1,wine);
 const path=[[13,-16,-25],[13,-16,-23],[13,-16,-21],[13,-16,-18],[13,-15,-3],[12,-14,10],[12,-13,25],[12,-13,39],[13,-10,48],[13,-6,51],[13,0,52.1],[13,6,50.8],[13,11.9,46],[13,13.6,40],[13,14,32],[12,14.7,24],[11,16.9,13],[10,16,4],[10,16.1,-3],[10.7,17.3,-18],[10.7,17.6,-22],[10.7,17.7,-24],[10.7,17.7,-26],[10.8,17.7,-28]];
 const towel=path.map(([x,y,z],j)=>seq(17,i=>{
  const u=i/8-1,w=.95*S(11*u-.2*j)+.22*C(j);
- return [x+u*6.4,y+(y>0?1:-1)*w-1.75*u, z+(j>=8&&j<=12?w:0)+.7*S(4*u)];
+ return [x+u*8.14,y+(y>0?1:-1)*w-1.75*u, z+(j>=8&&j<=12?w:0)+.7*S(4*u)];
 }));
 grid((i,j)=>i===1||i===15||j===1||j===22?gold:i===3||i===13||j===2||j===21?flame:i%4===2?wine:rust,towel,false);
 for(const row of [towel[0],towel.at(-1)])for(let i=0;i<17;i+=2)cord(i%4?gold:rust,[row[i],v(row[i],[.46*S(i),.06,-2.8-.45*C(i)])],.29);
@@ -147,17 +147,17 @@ for(let j=0;j<parts.head.positions.length;j+=3){
 begin();
 for(const d of [-1,1]){
  const eye=(u,f,o)=>{
-  const w=Math.max(.007,1-u*u),x=3.19+1.48*u;
-  return [d*x,faceY(x,0)+.145+.35*w+.048*f+o,.096*u+f*w]
+  const w=Math.max(.007,1-u*u),x=3.28+1.84*u;
+  return [d*x,faceY(x,0)+.145+.35*w+.048*f+o,.19*u+1.29*f*w]
  };
- grid(0xebcfa3,[-.43,0,.56].map(f=>seq(19,j=>eye(j/9-1,f,0))),false);
+ grid(0xffdfaf,[-.43,0,.56].map(f=>seq(19,j=>eye(j/9-1,f,0))),false);
  const iris=(t,w,h,o)=>grid(t,seq(11,j=>seq(9,i=>{
   const f=j/5-1;return eye((i/4-1)*w*Math.sqrt(1-.998*f*f)-.046,f*h+.083,o);
  })),false);
  iris(0x512619,.42,.471,.055);
  iris(0x241513,.253,.36,.102);
  ball(ivory,...eye(-.19,.242,.166),.099,.078,.089,8,5);
- cord(hair,seq(15,j=>eye(j/7-1,.56,.13)),seq(15,j=>.057+.083*S(j*PI/14)));
+ cord(hair,seq(15,j=>eye(j/7-1,.56,.13)),seq(15,j=>.096+.11*S(j*PI/14)));
  cord(0x5d2c23,seq(15,j=>eye(j/7-1,-.43,.11)),seq(15,j=>.038+.039*S(j*PI/14)));
 }
 end('eyes');
@@ -246,6 +246,26 @@ for(const d of [-1,1]){
  }
  end('pan'+d)
 }
+// The pepper merchant leans over his scales. Keep the weight in the belly
+// and in the lower folds of his wrap, with a fuller arm tapering towards the wrist.
+for(const [id,part] of Object.entries(parts)){
+ const p=part.positions;
+ for(let i=0;i<p.length;i+=3){
+  let z=p[i+2]*100;
+  if(id==='head'||id==='eyes'){
+   p[i]*=z>6?1.116:1.245;p[i+1]*=z>6?1.12:1.178;p[i+2]*=1.156;
+  }else if(id==='body'){
+   const belly=Math.exp(-(((z-13)/18)**2));
+   p[i]*=1.109+.091*belly;p[i+1]*=1.131+.086*belly;
+  }else if(id==='legs'){
+   p[i]*=1.145+.045*Math.sin(z*.077+1.71);p[i+1]*=1.16;
+   p[i]+=.031*Math.sin(z*.059);
+  }else if(/^(upper|lower)/.test(id)){
+   const weight=1.192+.075*Math.exp(-(((z+11)/5)**2));
+   p[i]*=weight;p[i+1]*=weight;
+  }
+ }
+}
 function rod(a,b){
  const z=norm(sub(a,b)),x=norm(cross([0,1,0],z)),y=cross(z,x);
  return new Float32Array([...x,0,...y,0,...z,0,...mul(a,.01),1]);
@@ -254,13 +274,13 @@ window.merchantParts=function(time,attention=0){
  const out=[],add=(id,matrix)=>{out.push({...parts[id],matrix});return matrix};
  const q=.83*time, lift=.5-.5*C(q), breath=.42*S(2.41*time), stance=-.043-.06*(1-lift), look=(1-.85*attention);
  add('legs',mat(0,0,0));
- const torso=add('body',mat(0,0,87.2+breath,stance,.014*S(q),.023*S(q+.3)));
- const head=add('head',chain(torso,0,1.48,64,-.25*look+.09*lift+.017*S(1.87*time),.027*S(q-.3),(.13+.28*S(q+.74))*look));
+ const torso=add('body',mat(-1.41,.53,86.1+breath,stance,-.048+.021*S(q),-.056+.041*S(q+.3)));
+ const head=add('head',chain(torso,0,2.02,64.7,-.21*look+.09*lift+.017*S(1.87*time),.027*S(q-.3),(.13+.28*S(q+.74))*look));
  const eyes=add('eyes',new Float32Array(head)),beat=(time+.14*S(time*1.78)+.7)%4.17;
  const open=1-.937*Math.max(0,1-Math.abs(beat-.22)/.116);
  for(let j=8;j<11;j++)eyes[j]*=open;
  const arm=(d,wrist)=>{
-   const shoulder=[0,1,2].map(k=>100*torso[12+k]+20.4*d*torso[k]+43.45*torso[k+8]);
+   const shoulder=[0,1,2].map(k=>100*torso[12+k]+22.33*d*torso[k]+43.45*torso[k+8]);
    const vector=sub(wrist,shoulder),l=Math.hypot(...vector),n=norm(vector),bend=[d*.81,-.35,-1];
    const along=(l*l+29*29-25*25)/(2*l),delta=Math.sqrt(Math.max(.02,29*29-along*along));
    const elbow=v(v(shoulder,n,along),norm(cross(n,cross(bend,n))),delta);

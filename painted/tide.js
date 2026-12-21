@@ -4,8 +4,8 @@ const $=q=>document.querySelector(q),canvas=$('#port'),book=$('#book'),page=$('#
 const {sin,cos,hypot,exp,PI,max,min,atan2,abs}=Math;
 const clamp=(v,a,b)=>min(b,max(a,v)),follow=(from,to,k,dt)=>from+(to-from)*(1-exp(-k*dt));
 const sites=[
- {title:'Pepper landing',art:'landing',view:[10.66,8.4,.802,-.182]},
- {title:'Cloth bazaar',art:'market',view:[18.78,21.39,.382,-.253]},
+ {title:'Pepper landing',art:'landing',view:[10.66,8.4,.55,-.182]},
+ {title:'Cloth bazaar',art:'market',view:[18.78,21.39,.151,-.224]},
  {title:'Garden well',art:'garden',view:[23.1,10.2,2.72,-.18]}
 ];
 const start=[10,5.25,-1.33,-.009],p=[10,5.25,0],keys=new Set(),joy=[0,0],stick=$('#stick'),j=$('#stick i');
@@ -35,7 +35,7 @@ function jump(view){
  if(!walk.allowed(x,y)){say('The path is blocked.');return}
  p[0]=x;p[1]=y;p[2]=stage.ground(x,y,walk.floor(x,y));
  openingYaw=third&&view===start?.326*clamp((1.43-innerWidth/max(1,innerHeight))/.94,0,1):0;
- yaw=a+openingYaw;heading=view===start?-.365:a;pitch=b;
+ yaw=a+openingYaw;heading=view===start?-.625:a;pitch=b;
  opening=third&&view===start?1:0;manual=false;depart=false;
  arm=1;zoom=4.09;run=gait=phase=lastStep=lean=0;
  if(ready&&!still)canvas.animate?.([{opacity:.34},{opacity:1}],{duration:350});
@@ -154,7 +154,7 @@ function paint(dt){
  let eye,actor=null;
  if(third){
   const reach=(zoom+.28*lean)*(1-.183*narrow);
-  const shift=(.36+1.115*opening)*(1-.485*narrow);
+  const shift=(.61+.865*opening)*(1-.485*narrow);
   const dx=-axes[6]*reach+axes[0]*shift,dy=-axes[7]*reach+axes[1]*shift,dz=-axes[8]*reach;
   const focus=1.124+.454*opening;
   const [x,y,h]=p;

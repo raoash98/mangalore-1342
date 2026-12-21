@@ -269,7 +269,7 @@ void main(){
  }else if(m==6){
   vec3 lineToPlayer=hero+vec3(0.,0.,1.)-eye;
   float u=clamp(dot(wp-eye,lineToPlayer)/max(.001,dot(lineToPlayer,lineToPlayer)),0.,1.);
-  if((d<1.08 && wp.z>eye.z-1.)||(hero.x>0.&&length(wp-eye-u*lineToPlayer)<.58))discard;
+  if((d<(hero.x>0.?2.48:1.08) && wp.z>eye.z-1.6)||(hero.x>0.&&length(wp-eye-u*lineToPlayer)<.58))discard;
   c=mix(vec3(.025,.128,.114),vec3(.124,.386,.194),smoothstep(.098,.52,k));
   c=mix(c,vec3(.614,.628,.17),smoothstep(.467,.954,k));
   c=mix(c,vec3(.975,.685,.175),.29*stripe((uv.x+.36*uv.y)*9.,.014));
@@ -325,7 +325,10 @@ void main(){
   c=mix(c,warm,(.4+.48*face)*skinTone);
   if(m==18)c+=paint*vec3(.059,.05,.034)*(1.-metal);
   c=mix(c,paint*(.91+.15*direct),.44);
-  c*=mix(vec3(1.05,1.,.982),vec3(.856,.807,.913),shadeAt(wp));
+  // Keep the warm ochre midtone visible in the shade of the carved roof.
+  float flesh=smoothstep(.10,.21,paint.r-paint.g)*(1.-smoothstep(.46,.66,paint.g))*(1.-smoothstep(.48,.58,paint.r-paint.g));
+  c=mix(c,c*vec3(1.15,.972,.85)+vec3(.017,.008,0.),flesh);
+  c*=mix(vec3(1.05,1.,.982),vec3(.934,.869,.902),shadeAt(wp));
   s=1.;
  }else{
   c=mix(c,paint,.21);

@@ -68,7 +68,7 @@ for(let s of [-1,1]){
  cord(0x37201e,curve(13,u=>{
   const x=1.21+4.39*u,z=1.32+.57*S(u*PI*.95)+.04*u;
   return [s*x,face(x,z)+.08,z]
- }),curve(13,u=>.035+.17*(1-u**4)+.03*S(u*PI)),6);
+ }),curve(13,u=>.063+.221*(1-u**4)+.03*S(u*PI)),6);
  for(const d of [-1,1]){
   cord(d>0?0x803824:light,curve(13,u=>{
    const x=1.78+2.89*u,z=.27*(u-.5)+(d>0?.76:-.57)*S(PI*u)**.75+(d>0?.13:-.07);
@@ -106,17 +106,17 @@ end('jasmine');
 begin();
 for(const s of [-1,1]){
  function lidPoint(u,k){
-  const x=1.74+2.98*u,w=S(PI*u),z=.26*(u-.5)+k*(.046+(k>0?.449:.365)*w**.79);
+  const x=1.44+3.86*u,w=S(PI*u),z=.44*(u-.5)+k*(.053+(k>0?.588:.48)*w**.79);
   return [s*x,face(x,z)+.137+.117*w*(1-abs(k)),z]
  }
  grid((i,j)=>{
   const [x,,z]=lidPoint(i/36,j/12-1),r=hypot(abs(x)-3.05,z-.043);
-  if(r<.345)return 0x241617;
-  if(r<.539)return 0x4a251b;
-  if(r<.6)return 0x291819;
-  return 0xe1c2a0
+  if(r<.46)return 0x241617;
+  if(r<.635)return 0x4a251b;
+  if(r<.72)return 0x291819;
+  return 0xffdfb1
  },curve(25,k=>curve(37,u=>lidPoint(u,k*2-1))),false);
- cord(0x311819,curve(16,u=>lidPoint(u,1)),curve(16,u=>.049+.067*S(PI*u)),6);
+ cord(0x311819,curve(16,u=>lidPoint(u,1)),curve(16,u=>.073+.114*S(PI*u)),6);
  cord(0x663125,curve(16,u=>lidPoint(u,-1)),curve(16,u=>.021+.036*S(PI*u)),5);
  ball(cream,s*2.91,face(2.91,.19)+.25,.19,.092,.1,.087,7,4);
 }
@@ -141,6 +141,14 @@ grid((i,j)=>[deep,gilt,gold,gilt,green][j]||[deep,green,jade,green][i%4],
     let f=(i-8)/8;
     return [f*(9-.04*z)+1.14,ry+1.6+1.3*C(i*PI*.5)-f*f*1.28,z+f*.66]
   }).reverse()),false);
+// A crossing fold gathers the sari against the hip. The border follows
+// the twist of the pleats rather than forming a straight tube.
+const fold=[[-1,deep],[-.94,gold],[-.87,bronze],[-.77,green],[-.44,jade],[.2,green],[.6,deep],[.84,jade],[.91,gilt],[1,gold]];
+grid((i,j)=>fold[i][1],curve(26,t=>fold.map(([u])=>{
+ const a=2.86-2.51*t+.23*u;
+ const z=87.6-50*t+13*u*(.31+.69*S(PI*t));
+ return [20.57*C(a)-1.86*t,16.81*S(a)+1.8+.38*C(8*u),z];
+})),false);
 end('skirt');
 // Madder blouse, overlapping green fabric pulled around the shoulder, gold edging.
 begin();
@@ -206,21 +214,41 @@ for(const d of [-1,1]){
   cord(light,[add(p,[3.64*d,-2.11,-3.65]),add(p,[2*d,1.01,-4.55]),add(p,[-1*d,1.34,-3.18])],[1.39,1.19,.89],7)
 }
 end('indigo');
+// Widen the shoulder line and the planted side of the stance. The flower
+// cluster, lids and cheek paint keep the same local coordinates.
+for(const [id,part] of Object.entries(parts)){
+ const p=part.positions;
+ for(let i=0;i<p.length;i+=3){
+  const z=p[i+2]*100;
+  if(id==='jasmine'||id==='sellerEyes'){
+   p[i]*=1.228;p[i+1]*=1.208;p[i+2]*=1.197;
+  }else if(id==='skirt'||id==='feet'){
+   const h=Math.exp(-(((z-68)/16)**2)),low=Math.exp(-(((z-13)/23)**2));
+   p[i]*=1.135+.077*h+.081*low;p[i]+=.027*h-.019*low;
+   p[i+1]*=1.143;
+   if(id==='feet'&&p[i]<0)p[i+1]+=.056;
+  }else if(id==='blouse'){
+   p[i]*=1.143;p[i+1]*=1.168;
+  }else if(id==='upper'||id==='lower'){
+   p[i]*=1.236;p[i+1]*=1.214;
+  }
+ }
+}
 window.sellerParts=function(time=0,attention=0){
   const out=[],put=(name,matrix,id=name)=>{out.push({...parts[name],matrix,id});return matrix};
   const wave=.5+.5*S(time*1.13-.94),raise=.67*wave*wave+.33*attention,breath=S(2.23*time);
   put('feet',mat(0,0,0));
-  const balance=1.54*S(.89*time+.13)+.48*S(.38*time+.81);
+  const balance=1.18+1.84*S(.89*time+.13)+.48*S(.38*time+.81);
   put('skirt',mat(-.14*balance,0,0,.004*S(.71*time),.0127*balance,.028*S(.81*time)));
-  const base=put('blouse',mat(balance,0,88+.32*breath-.18*balance*balance,-.049+.043*raise,-.021*balance,.061*S(.93*time)));
-  const head=put('jasmine',chain(base,0,.21,62.49,-.176+.15*raise+.074*attention+.016*breath,.046*S(.89*time),.19*S(.92*time+.22)*(1-.77*attention)));
+  const base=put('blouse',mat(balance,0,88+.32*breath-.18*balance*balance,-.049+.043*raise,-.021*balance,-.067+.096*S(.93*time)));
+  const head=put('jasmine',chain(base,0,.82,62.7,-.176+.15*raise+.074*attention+.016*breath,.046*S(.89*time),.19*S(.92*time+.22)*(1-.77*attention)));
   const eyes=put('sellerEyes',new Float32Array(head)),cycle=(time+.21*S(time*.65))%8.7;
   const close=Math.min(abs(cycle-2.31),abs(cycle-5.92),abs(cycle-6.32));
   const opening=.048+.952*Math.min(1,(close/.108)**1.58);
   for(let i=8;i<11;i++)eyes[i]*=opening;
-  const panel=put('indigo',chain(base,.8*S(time),32+8.6*raise,23.5+15.27*raise,.121+.062*S(.82*time),.2*S(.76*time+.34)-.034,.103*S(.83*time)));
+  const panel=put('indigo',chain(base,.8*S(time),32+8.6*raise,22.5+15.27*raise,.121+.062*S(.82*time),.2*S(.76*time+.34)-.034,.103*S(.83*time)));
   for(let d of [-1,1]){
-    const a=local(base,16.11*d,0,41.1),b=local(panel,33.42*d,print(d*30,0)[1]-2.63,-3.33);
+    const a=local(base,18.33*d,0,41.1),b=local(panel,33.42*d,print(d*30,0)[1]-2.63,-3.33);
     const v=unit(diff(b,a)),bend=[.57*d,0,-1],normal=unit(add(bend,v,-bend.reduce((s,t,i)=>s+t*v[i],0)));
     const elbow=add(add(a,diff(b,a),.5),normal,sqrt(Math.max(0,27.5**2-mag(diff(b,a))**2*.25)));
     put('upper',axis(a,elbow,27.5),'sleeve'+d);

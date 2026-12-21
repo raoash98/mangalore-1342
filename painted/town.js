@@ -34,7 +34,7 @@ function livingPort(walk,stage){
  }
  resident('Pepper merchant',12.28,9.97,-2.60,.69,(t,a)=>merchantParts(t,a.attention));
  resident('Cloth seller',19.62,23.56,-2.57,.7,(t,a)=>sellerParts(t,a.attention));
- const boat=resident('Boatman',9.24,16.75,PI-.09,.62,(t,a)=>boatmanParts(a.step,a.walking,t,a.attention));
+ const boat=resident('Boatman',9.24,16.75,PI-.09,.62,(t,a)=>boatmanParts(a.step,a.gait,t,a.attention));
  const carrier=resident('Carrier',7.47,6.01,.054,.58,(t,a)=>carrierParts(a.step,a.gait,t));
  let clock=0;
  function stroll(actor,lo,hi,path,dir,rate,pace){
