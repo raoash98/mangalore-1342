@@ -90,3 +90,53 @@ dt{color:#ffc65b;font-weight:650}dd{margin:0;color:#fff0cc}
 }
 @media(hover:hover){.round:hover,.play:hover{background:#26427a}.links button:hover{color:#fff7d8}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Keep all instructions visible on short phone screens with browser chrome. */
+@supports(height:100dvh){
+ #board,canvas{height:100dvh}
+}
+@media(any-pointer:coarse){
+ #manual small{display:none}
+ .links button{min-height:44px}
+}
+@media(max-width:370px),(max-height:637px){
+ .sheet .place{font-size:10px}
+ #manual p,#manual dl{font-size:13px}
+ #manual dl{padding:10px 0;row-gap:5px}
+ #manual p{margin:7px auto}
+ .sheet h2{margin:5px 0 8px}
+ .choices{margin-top:10px}
+ .links{margin-top:4px}
+}
+@media(max-height:540px) and (min-width:481px){
+ .sheet{display:grid;max-width:570px;width:calc(100% - 50px);padding:14px 17px 8px;grid-template-columns:1fr min(31vw,185px);gap:1px 10px}
+ .sheet h2{font-size:clamp(23px,4.7vw,28px);margin:2px 0}
+ #manual p,#manual dl{font-size:12px;line-height:1.35;margin:5px auto}
+ #manual dl{padding:6px 0;row-gap:4px;column-gap:6px}
+ #manual small{display:none}
+ .sheet .play{min-width:0;width:100%;font-size:18px;white-space:nowrap;padding:0 14px}
+ .sheet .play::before,.sheet .play::after{display:none}
+ .links button{padding:8px}
+ .choices{margin:0}
+ .sheet .place{font-size:10px}
+ #board[data-state=help] #sound{display:none}
+}
+@media(max-height:333px){
+ .mast .orn{display:none}
+ #manual p,#manual dl{font-size:11.5px}
+ #manual p:first-child{display:none}
+ .launch{bottom:4px}
+ .launch .play{min-width:148px;font-size:19px;height:45px}
+}
+@media(max-width:480px) and (max-height:540px){
+ .sheet{display:block;width:93%;padding:15px 15px 10px}
+ #manual small,#manual p:first-child{display:none}
+ .sheet h2{font-size:24px}
+ #board[data-state=help] #sound{display:none}
+ .stats{padding-block:4px}
+}
+@media(max-width:340px) and (max-height:600px){
+ #teaser{font-size:12px}
+ #record{font-size:10px}
+ .mast{top:9%}
+ .mast .orn{display:none}
+}

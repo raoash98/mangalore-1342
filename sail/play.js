@@ -5,10 +5,10 @@ const $=s=>document.getElementById(s);
 const {min,max,ceil,exp,floor}=Math;
 const {course,districts,clamp,session,finish}=sailCourse;
 const canvas=$('scene'),board=$('board'),world=sailWorld(canvas),audio=window.sailSound;
-const scoreKey='lastSail.v1.best';
+const scoreKey='lastSail.quay.best';
 const jumpKeys=['Space','ArrowUp','KeyW'];
 const nice=n=>n.toLocaleString('en-GB');
-const mobile=matchMedia('(any-pointer:coarse)').matches;
+const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const stateOf=(el,name,yes)=>{if(el.classList.contains(name)!==yes)el.classList.toggle(name,yes)};
@@ -40,7 +40,7 @@ function event(id,data,g){
  }
  if(!reduce||id==='gold'||id==='pot')world.fx(id,data,g);
  audio.update(mode,g.zone,g.combo);
- audio.fx(id==='clean'?'land':id,id==='gold'?g.gold:g.combo)
+ audio.fx(id==='clean'?'land':id,id==='gold'?g.gold%6:Math.min(5,g.combo))
 }
 function stage(next){
  source=null;mode=next;board.dataset.state=next;
@@ -52,13 +52,13 @@ function stage(next){
  audio.update(mode,g.zone,g.combo);
  if(cover){
   set($('record'),best?'Best  '+nice(best):'');
-  if(!mobile)$('teaser').innerHTML='Click or Space to jump <em>✦</em> Hold to glide'
+  $('teaser').innerHTML=mobile?'Tap to jump <em>✦</em> Hold to glide':'Click to jump <em>✦</em> Hold to glide'
  }else if(!play){
   set($('heading'),help?'Catch the ship':pause?'Paused':win?'Aboard!':'Missed the ship');
   set($('chapter'),help?'The Last Sail':districts[g.zone]);
   $('manual').hidden=!help;$('results').hidden=help;
   if(!help){
-   set($('tally'),nice(g.score));set($('best'),high&&!pause?'New best score':'Best  '+nice(best));
+   set($('tally'),nice(g.score));set($('best'),high&&!pause?'New best score':best?'Best  '+nice(best):'First voyage');
    set($('covered'),floor(clamp(g.x/finish)*100)+'%');set($('loot'),nice(g.gold));set($('chain'),g.best)
   }
   $('again').hidden=!pause;
@@ -166,7 +166,7 @@ function tick(now){
     game.move(1/120);acc-=1/120;
     if(g.won||g.over)break
    }
-   if(g.x>finish-632&&g.x<finish-530&&!g.marker){g.marker=1;hint('Jump aboard!',1.68)}
+   if(g.x>finish-472&&g.x<finish-342&&!g.marker){g.marker=1;hint('Jump aboard!',1.68)}
    if(now>0&&g.t>1.2){
     low=gap>24?low+1:max(0,low-1);
     if(low>=30&&quality>.7){quality*=.82;low=0;resize()}
