@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mangalore · 1342</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="panorama-1.jpg" as="image" fetchpriority="high">
-<link rel="stylesheet" href="styles.css">
+<link rel="preload" href="small-1.jpg?port=2" as="image" fetchpriority="high">
+<link rel="stylesheet" href="styles.css?port=2">
 </head>
 <body style="background:#26291f;color:#fffaf2;margin:0">
 <main id="scene" aria-label="Mangalore waterfront">
 <canvas id="world" aria-label="First person view of the waterfront"></canvas>
 <canvas id="flat" hidden aria-label="360° view of the waterfront"></canvas>
-<img id="cover" alt="The empty shoreline between a moored boat and the store" src="cover.jpg" style="width:100%;height:100%;object-fit:cover">
+<img id="cover" alt="The empty shoreline between a moored boat and the store" src="cover.jpg?port=2" style="width:100%;height:100%;object-fit:cover">
 </main>
 <div id="shade"></div>
 <header class="hud">
@@ -37,8 +37,8 @@
 <div role="status" id="notice" hidden></div>
 <dialog id="guide" aria-labelledby="guideTitle">
  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
- <h2 id="guideTitle">The landing</h2>
- <p>The path follows the river past the moored boats. Turn inland at the steps to enter the store, or continue past the leaning palm and turn right towards the cloth stalls.</p>
+ <h2 id="guideTitle">The pepper landing</h2>
+ <p>Follow the river past the moored boats. Take the steps into the spice store, or turn inland beyond the leaning palm. The cloth stalls face a small lamp niche across the lane. Follow the path behind the store to find the well.</p>
  <dl>
  <dt>Walk</dt><dd class="desk">W A S D &nbsp;·&nbsp; Shift to go faster</dd><dd class="touch">Drag the circle</dd>
  <dt>Look</dt><dd class="desk">Drag or use the arrow keys</dd><dd class="touch">Swipe the view</dd>
@@ -48,15 +48,15 @@
  <dt class="desk">Hide controls</dt><dd class="desk">H &nbsp;·&nbsp; R returns to the riverbank</dd>
  </dl>
  <p>Each 360° view is a still render you can turn in. Walking switches to a lighter 3D version of the same place. In the store, turn back towards the river to see the doorway frame the boats.</p>
- <p class="note">An interpretation of a trading landing at Mangalore around 1342. The buildings, shoreline and weather are inferred. The detailed area covers about 30 metres square.</p>
+ <p class="note">Ibn Battuta described an estuary town trading in pepper and ginger. This imagined stretch of waterfront draws on the architecture of Tulu Nadu. The buildings, religious details and shoreline are conjectural. You can walk around roughly 30 metres of the landing.</p>
 </dialog>
 <noscript><p style="position:fixed;bottom:20%;left:10%;background:#201e18;padding:12px">Enable JavaScript and reload this page to explore the waterfront.</p></noscript>
-<script src="project.js"></script>
-<script src="geometry.js"></script>
-<script src="shaders.js"></script>
-<script src="engine.js"></script>
-<script src="walk.js"></script>
-<script src="sound.js"></script>
-<script src="views.js"></script>
-<script src="app.js"></script>
+<script src="project.js?port=2"></script>
+<script src="geometry.js?port=2"></script>
+<script src="shaders.js?port=2"></script>
+<script src="engine.js?port=2"></script>
+<script src="walk.js?port=2"></script>
+<script src="sound.js?port=2"></script>
+<script src="views.js?port=2"></script>
+<script src="app.js?port=2"></script>
 </body></html>

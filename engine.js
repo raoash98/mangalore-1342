@@ -71,6 +71,7 @@ function Harbour(canvas,gl) {
   const idx=gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
   gl.bindVertexArray(null);
+  if(m.id.startsWith('Lengths |'))for(const piece of items)piece.action=4;
   meshes.push({...m,items,vao,small:/Knotted|Black pepper|Dried ginger|Coiled hawser|Coir \||Sills \||Eaves|Lintel|Brass cup|Adze|Loose husks/.test(m.id)});
  }
  function bind(p,n,id,i){

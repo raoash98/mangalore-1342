@@ -86,6 +86,15 @@ void main(){
   w*=.76+.29*sin(clockTime*.843-.166*p.y);
   p.xy+=w*vec2(sin(wave)+.23*sin(3.88*wave),.58*cos(wave*1.5));
  }
+ if(action==4){
+  bool store=p.y<19.;
+  float h=store?3.68:p.y<22.?3.04:3.19;
+  float drop=clamp(h-p.z,0.,1.59);
+  float sideways=store?p.y:p.x;
+  float wave=.025*sin(2.11*clockTime+sideways*3.1-1.84*drop)+.011*cos(3.56*clockTime+sideways*4.7-1.3*drop);
+  p.xy+=(store?vec2(-1.,.15):vec2(.17,-1.))*drop*drop*wave;
+ }
+ if(k==14)p.xy+=.004*vec2(sin(clockTime*12.+p.y),cos(clockTime*9.+p.x));
  if(action==1 || action==2){
   float q=action==1?0.:1.73;
   float dz=.023*sin(1.757*clockTime+q)+.017*cos(1.021*clockTime+q);
@@ -166,6 +175,7 @@ void main(){
  float grainy=.78+.28*grit+.16*mottled;
  vec3 base=paint;
  int id=matID;
+ if(id==14){frag=vec4(1.,.79+.1*sin(clockTime*16.+wp.y),.27,1.);return;}
  if(id==13){
   vec2 co=vec2(wp.x,30.-wp.y)/30.;
   vec2 g=texture(grain,wp.xy*vec2(.093,.107)+vec2(.0,clockTime*.006)).gb-.5;
@@ -184,6 +194,9 @@ void main(){
   vec2 q=vec2(wp.x,30.-wp.y)/30.;
   vec3 c=texture(sand,q).rgb;
   c*=.876+.248*grit;
+  // Contact darkening under the new goods using the baked sky grid.
+  vec2 skyFloor=skylight(wp+vec3(0.,0.,.085));
+  c*=mix(.69,1.,smoothstep(.12,.68,skyFloor.g));
   c*=.94+.12*texture(grain,tc*.431).g;
   c=clamp((c-.25)*1.064+.25,0.,1.);
   // Fine relief in the soil is distinct from the light baked into the bank.
@@ -256,6 +269,10 @@ void main(){
  c*=.91+.09*localAO;
  c+=vec3(.041,.016,.006)*base*(1.-cover.r)*localAO;
  
+ float flame=1.-smoothstep(.06,.91,length(vec3(wp.x-16.84,abs(wp.y-14.191)-1.09,wp.z-2.32)));
+ c+=flame*(.121+.013*sin(clockTime*9.))*vec3(1.,.462,.11);
+ float market=(1.-smoothstep(2.4,5.5,abs(wp.x-21.69)))*(1.-smoothstep(1.1,3.1,abs(wp.y-24.6)));
+ c+=base*market*vec3(.21,.158,.103);
  c*=grainy;
  if(wp.x>17.6 && wp.x<21.20 && wp.z<4.1 && abs(wp.y-14.185)<3.82)c*=vec3(.746,.654,.542);
  float spec=pow(max(0.,dot(N,H)),id==8?48.:22.);

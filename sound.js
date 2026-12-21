@@ -26,11 +26,40 @@ function soundscape(){
   mix.gain.setTargetAtTime(enabled?.53:0,ctx.currentTime,.14);
   return enabled
  }
- function update(d,inside,distance){
+ let nextKnock=2.3,nextBell=6,nextCreak=4;
+ // A short impact excites several resonances in the timber or bronze.
+ function impact(x,y,yaw,sourceX,sourceY,t,f,notes,level,decay,inside){
+  const dx=sourceX-x,dy=sourceY-y,dist=Math.hypot(dx,dy);
+  const bus=ctx.createGain();
+  bus.gain.value=level*(inside?.49:1)/Math.sqrt(1+dist*.42);
+  if(ctx.createStereoPanner){
+   const pan=ctx.createStereoPanner();pan.pan.value=.87*(dx*Math.cos(yaw)-dy*Math.sin(yaw))/(dist+.2);
+   bus.connect(pan);pan.connect(mix)
+  }else bus.connect(mix);
+  notes.forEach(([ratio,v,d])=>{
+   const tone=ctx.createOscillator(),gain=ctx.createGain(),end=t+decay*d;
+   tone.frequency.value=f*ratio;gain.gain.setValueAtTime(.00001,t);gain.gain.exponentialRampToValueAtTime(v,t+.006);
+   gain.gain.exponentialRampToValueAtTime(.00001,end);tone.connect(gain);gain.connect(bus);tone.start(t);tone.stop(end+.04);
+  });
+ }
+ function update(d,inside,distance,x=11,y=5,yaw=0){
   if(!ctx||!enabled)return;
   const t=ctx.currentTime,s=Math.sin,shore=Math.exp(-d*.19),ripple=Math.pow(.5+.32*s(2.33*t)+.18*s(t*3.83+.8*s(t)),2);
   lap.gain.setTargetAtTime((inside?.012:.04+shore*.133)*(.47+1.35*ripple),t,.11);
   lap.tone.setTargetAtTime(692+1170*ripple,t,.19);wind.gain.setTargetAtTime(inside?.057:.109+.026*s(t*.763),t,.24);
+  if(t>nextKnock){
+   const count=2+Math.floor(Math.random()*3);
+   for(let i=0;i<count;i++)impact(x,y,yaw,7.1,31,t+i*.435+.034*Math.random(),172+11*Math.random(),[[1,1,1],[2.41,.39,.57],[4.93,.22,.32],[7,.14,.17]],.093,.452,inside);
+   nextKnock=t+8+Math.random()*17
+  }
+  if(t>nextBell){
+   impact(x,y,yaw,26,20.3,t,489,[[1,1,1],[1.021,.29,.88],[2.67,.307,.54],[4.31,.147,.34],[5.67,.096,.16]],.031,3.44,inside);
+   nextBell=t+45+50*Math.random()
+  }
+  if(t>nextCreak){
+   impact(x,y,yaw,5.7,17,t,92+14*Math.random(),[[1,1,1],[1.087,.76,.76],[2.07,.36,.77],[3.36,.149,.45]],.092,.84,inside);
+   nextCreak=t+4+Math.random()*12
+  }
   if(t>callAt){
    callAt=t+9+17*Math.random();const f=1450+460*Math.random()
    note(f,f*1.32,t,.29,inside?.0045:.012,.92);note(f*.96,f*1.16,t+.318,.165,.007,.89)

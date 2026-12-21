@@ -38,12 +38,22 @@
   islands.forEach((v,i)=>{const d=Math.hypot(v[1]-p[0],v[2]-p[1]);if(d<best){best=d;n=i}});
   return n
  }
- function dataImage(url){
+ function dataImage(url,again=true){
   return new Promise((resolve,reject)=>{
-   const pic=new Image();pic.onload=()=>resolve(pic);pic.onerror=()=>reject(Error('Image could not be decoded'));pic.src=url
+   const pic=new Image();pic.onload=()=>resolve(pic);pic.onerror=()=>again?setTimeout(()=>resolve(dataImage(url+'&retry=1',false)),300):reject(Error('Image could not be decoded'));pic.src=url
   })
  }
- function getPic(i){return images[i]||(images[i]=dataImage(stops[i]))}
+ const small=[],largePic=[];
+ function getPic(i){
+  if(largePic[i])return Promise.resolve(largePic[i]);
+  const low=small[i]||(small[i]=dataImage('small-'+(i+1)+'.jpg?port=2',false).catch(e=>{small[i]=null;throw e}));
+  const high=images[i]||(images[i]=dataImage(stops[i]).then(pic=>{
+   largePic[i]=pic;
+   if(!walking&&here===i&&currentImage){currentImage=pic;dirty=true}
+   return pic
+  }).catch(e=>{images[i]=null;throw e}));
+  return Promise.any([low,high]).then(pic=>largePic[i]||pic)
+ }
  async function go(i,keepHeading=false){
   const m=islands[i],request=++photoRequest;
   stop();wanted=false;message();
@@ -75,10 +85,15 @@
   if(!engine)throw Error('WebGL 2 is unavailable');
   const terrain=window.landInfo,tex=window.textures;
   walk=makeWalk(terrain.bank);
-  const bytes=fetch('landing.bin').then(response=>{
+  const bytes=(async()=>{
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     const response=await fetch('landing.bin?port=2'+(attempt?'&retry=1':''));
    if(!response.ok)throw Error('The 3D scene could not be downloaded');
-   return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  });
+   return await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    }catch(e){if(attempt)throw e}
+   }
+  })();
   const [binary,imgs]=await Promise.all([bytes,Promise.all(Object.entries(tex).map(async ([k,v])=>[k,await dataImage(v)]))]);
   if(!engine)return;
   engine.prepare(terrain,binary,Object.fromEntries(imgs));
@@ -130,7 +145,7 @@
   requestAnimationFrame(animate);
   if(document.hidden||dialog.open)return;
   step(dt);
-  if(sec-previousAudio>.077){audio.update(walk?p[0]-walk.bank(p[1]):4,p[0]>15.3&&p[0]<21.4&&p[1]>10.16&&p[1]<18.24,accum);previousAudio=sec;accum=0}
+  if(sec-previousAudio>.077){audio.update(walk?p[0]-walk.bank(p[1]):4,p[0]>15.3&&p[0]<21.4&&p[1]>10.16&&p[1]<18.24,accum,p[0],p[1],yaw);previousAudio=sec;accum=0}
   if(!currentImage&&!walking)return;
   const moving=now-turn<95;
   if(!walking&&!dirty&&!(!engine&&wasMoving&&!moving))return;
