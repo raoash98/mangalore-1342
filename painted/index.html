@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#241e2a">
 <title>Mangalore 1342 · The Painted Port</title>
 <link rel="preload" as="image" href="landing.webp">
-<link rel="stylesheet" href="folio.css?v=3"><link rel="stylesheet" href="trade.css">
+<link rel="stylesheet" href="folio.css?v=7">
 <link rel="icon" href="data:,">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
@@ -13,28 +13,38 @@
 <symbol id="chart" viewBox="0 0 24 24"><path d="m2 5 6-2.5 8 3L22 3v16l-6 2.5-8-3-6 2.5zM8 2.5v16M16 5.5v16"/><path d="m4 12 1-2m6-1 2 2m5 2 2-3" /></symbol>
 <symbol id="sound" viewBox="0 0 24 24"><path d="M10 17V5l11-2v12M10 9l11-2"/><ellipse cx="6.5" cy="17.7" rx="3.5" ry="2.6"/><ellipse cx="17.5" cy="15.7" rx="3.5" ry="2.6"/></symbol>
 <symbol id="view" viewBox="0 0 24 24"><path d="M1 12Q12-4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.25" fill="currentColor"/></symbol>
-<symbol id="pepper" viewBox="0 0 24 24"><path d="M4 13q2-6 8-6t8 6M2 13h20l-3 8H5ZM4 16h16M8 16l2 5m6-5-2 5M11 4q-4 2-6-2 4-1 6 2Zm1 3q0-5 6-5"/><path d="m9 11 1-.4m3 .4 1-.5"/></symbol>
-<symbol id="indigo" viewBox="0 0 24 24"><path d="M3 5Q3 2 6 2h12q3 0 3 3t-3 3H6q-3 0-3-3Z M5 8v13h14V8M5 18h14m-11-5 4-3 4 3-4 3Z"/><circle cx="17" cy="5" r="1.4"/></symbol>
-<symbol id="water" viewBox="0 0 24 24"><path d="M8 3h8v2l-2 2q11 8 2 14H8Q-1 15 10 7L8 5ZM8 5h8M5 13q7 3 14 0M5 16q7 3 14 0"/></symbol>
-<symbol id="sail" viewBox="0 0 24 24"><path d="M2 16h20l-4 5H7ZM11 16V1L3 13h8m3-9 6 9h-6z"/></symbol>
+<symbol id="clear" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
 </defs></svg>
 <canvas id="port" aria-label="Mangalore waterfront. Drag to look around. Use the arrow keys to walk." tabindex="0"></canvas>
 <div class="frame"></div>
 <main hidden id="play">
 <header><div class="brand"><svg><use href="#rose"/></svg><div>Mangalore<small>1342 &nbsp; · &nbsp; Tulu Nadu</small></div></div>
-<nav><button id="map" title="Illustrated map (M)" aria-label="Illustrated map"><svg><use href="#chart"/></svg><span>Map</span></button>
-<button id="camera" title="Change view (C)" aria-label="Switch to third person" aria-pressed="false"><svg><use href="#view"/></svg></button>
+<nav><button id="map" title="Places (M)" aria-label="Places"><svg><use href="#chart"/></svg><span>Places</span></button>
+<button id="camera" title="Change view (C)" aria-label="Switch to first person" aria-pressed="false"><svg><use href="#view"/></svg></button>
 <button id="music" title="Music and sound" aria-label="Music and sound" aria-pressed="false"><svg><use href="#sound"/></svg></button>
-<button id="help" title="How to play (H)" aria-label="How to play">?</button></nav></header>
+<button id="hide" title="Hide controls (F)" aria-label="Hide controls"><svg><use href="#clear"/></svg></button>
+<button id="help" title="Controls (H)" aria-label="Controls">?</button></nav></header>
 <div id="notice" role="status"></div>
-<button id="pin" hidden></button>
-<button id="quest" title="Show the illustrated map"><div><small id="area">Pepper landing</small><span id="task">Supply the dhow</span></div>
-<div id="cargo"><svg><use href="#pepper"/></svg><svg><use href="#indigo"/></svg><svg><use href="#water"/></svg></div></button>
-<div id="tips"><kbd>W A S D</kbd> Walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; <kbd>E</kbd> Interact</div>
-<div id="stick"><i></i></div><button id="act" hidden></button>
+<div id="tips"><kbd>W A S D</kbd> Walk &nbsp; · &nbsp; <kbd>Shift</kbd> Run &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; <kbd>C</kbd> View</div>
+<div id="stick"><i></i></div>
 </main>
 <section id="loading"><div><svg><use href="#rose"/></svg><small>Tulu Nadu &nbsp; · &nbsp; 1342</small><h1>Mangalore</h1><div id="status" role="status">Opening the painted port…</div><progress max="100" value="6"></progress></div></section>
 <dialog id="book"><button id="close" aria-label="Close">×</button><div id="page"></div></dialog>
-<script src="../geometry.js"></script><script src="../walk.js"></script><script src="ink.js?v=5"></script><script src="press.js?v=5"></script>
-<script src="figure.js?v=5"></script><script src="boatman.js?v=5"></script><script src="seller.js?v=5"></script><script src="merchant.js?v=5"></script><script src="town.js?v=6"></script><script src="music.js"></script><script src="trade.js"></script><script src="tide.js?v=5"></script>
+<script src="../geometry.js?v=7"></script>
+<script src="paths.js?v=7"></script>
+<script src="ink.js?v=7"></script>
+<script src="boom.js?v=7"></script>
+<script src="press.js?v=7"></script>
+<script src="figure.js?v=7"></script>
+<script src="boatman.js?v=7"></script>
+<script src="seller.js?v=7"></script>
+<script src="merchant.js?v=7"></script>
+<script src="carrier.js?v=7"></script>
+<script src="print.js?v=7"></script>
+<script src="ship.js?v=7"></script>
+<script src="porch.js?v=7"></script>
+<script src="grove.js?v=7"></script>
+<script src="town.js?v=7"></script>
+<script src="music.js?v=7"></script>
+<script src="tide.js?v=7"></script>
 </body></html>

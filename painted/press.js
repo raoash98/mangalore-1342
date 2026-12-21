@@ -1,6 +1,8 @@
 'use strict';
 function Harbour(canvas,gl) {
- const meshes=[],textures={};
+ const meshes=[],textures={},decor=[];
+ let imprint;
+ const probe=cameraProbe();
  const aniso=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
  function program(vertex,fragment){
   const id=gl.createProgram();
@@ -40,6 +42,7 @@ function Harbour(canvas,gl) {
   return id;
  }
  function attach(m,v,ix,items){
+  probe.add(m,v,ix,items);
   const vao=gl.createVertexArray();
   gl.bindVertexArray(vao);const b=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
@@ -137,7 +140,15 @@ function Harbour(canvas,gl) {
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(t,null);gl.viewport(0,0,width,height);
  }
  function mount(meta,raw,imgs){
-  textures.sky=texture(imgs[0]);textures.sand=texture(imgs[1]);textures.grain=texture(imgs[2],true);
+  textures.grain=texture(imgs[0],true);
+  imprint=harbourPrint();textures.print=texture(imprint.canvas);
+  gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  const flora=groveParts(meta);
+  // Keep walking, steps and architecture registered to the original survey.
+  // Replace noisy surface scatter and distant geometry with graphic silhouettes.
+  const omit=new Set([1,2,3,15,18,20,22,26,27,29,55,57,59,60,62,63,64,66,67,68,69,79,82]);
+  meta.meshes=meta.meshes.filter((m,i)=>!(i>=4&&i<=14)&&!omit.has(i));
+  for(const m of meta.meshes)if(m.id.startsWith('River canoe'))m.instances=m.instances.filter(a=>a[14]<0||a[14]>22);
   unpackTerrain(meta,raw,(m,v,ix,items)=>{
    if(/Offshore|Transfer boat|River canoe/.test(m.id)){
     for(let i=6;i<v.length;i+=16){if(v[i]===3)v[i]=16;if(v[i]===10)v[i]=17}
@@ -147,12 +158,29 @@ function Harbour(canvas,gl) {
    if(m.id==='Shore | walk'&&m.vcount===403*473){ix=beach(m,v);m={...m,count:ix.length}}
    attach(m,v,ix,items);
   });
+  function build(role,parts,pos=[0,0,0],yaw=0){
+   const list=pose({role,pos,yaw,pose:()=>parts},0);
+   for(let k=0;k<parts.length;k++){
+    const v=parts[k].positions,o=list[k],m=o.mat;
+    let lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
+    for(let j=0;j<v.length;j++) {const a=j%3;lo[a]=Math.min(lo[a],v[j]);hi[a]=Math.max(hi[a],v[j])}
+    const c=lo.map((n,i)=>.5*(n+hi[i]));
+    o.center=c.map((n,i)=>m[i]*c[0]+m[i+4]*c[1]+m[i+8]*c[2]+m[i+12]);
+    o.r=.5*Math.hypot(...hi.map((n,i)=>n-lo[i]))+.16;
+    decor.push(o);
+   }
+  }
+  build('wood',flora);
+  build('ship',riverShip(),[1.3,12.87,0],-1.265);
+  build('palm',palmParts(),[6,3.38,ground(6,3.38,.23)-.07],-1.33);
+  build('porch',porchParts());
+  build('edge',quayStones(makeWalk(meta.bank).bank,ground));
  }
  // Prepare the pose once. Both the light and eye passes draw those same matrices.
  const shade=program(shadeVS,shadeFS);
  const side=512, atlas=gl.createTexture(),shadowFB=gl.createFramebuffer();
  gl.bindTexture(t,atlas);
- gl.texImage2D(t,0,gl.DEPTH_COMPONENT24,side*2,side*2,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+ gl.texImage2D(t,0,gl.DEPTH_COMPONENT24,side*3,side*2,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
  for(const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(t,f,gl.LINEAR);
  for(const f of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,f,gl.CLAMP_TO_EDGE);
  gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
@@ -162,10 +190,10 @@ function Harbour(canvas,gl) {
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not prepare character lighting.');
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(t,null);
- const origins=new Float32Array(12);
+ const origins=new Float32Array(18);
  function pose(body,clock){
   const a=Math.cos(body.yaw),b=Math.sin(body.yaw);
-  const parts=body.pose?body.pose(clock):courierParts(body.phase,body.moving,clock,body.reach);
+  const parts=body.pose?body.pose(clock):courierParts(body.phase,body.moving,clock,0,body.run);
   return parts.map(part=>{
    const key=body.role+':'+part.id;
    let entry=pieces.get(key);
@@ -176,7 +204,7 @@ function Harbour(canvas,gl) {
      gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,0,0);
     });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,part.indices,gl.STATIC_DRAW);
-    pieces.set(key,entry={vao,mat:new Float32Array(16),count:part.indices.length,face:/^(face|eyes|head|sellerEyes|jasmine|eyelids|lids)$/.test(part.id)});
+    pieces.set(key,entry={vao,kind:part.kind,mat:new Float32Array(16),count:part.indices.length,face:/^(face|eyes|head|sellerEyes|jasmine|eyelids|lids)$/.test(part.id)});
    }
    const m=part.matrix,x=entry.mat;x.set(m);
    for(let i=0;i<16;i+=4){x[i]=m[i]*a+m[i+1]*b;x[i+1]=-m[i]*b+m[i+1]*a}
@@ -187,7 +215,7 @@ function Harbour(canvas,gl) {
  function drawParts(program,parts){
   for(const part of parts){
    gl.bindVertexArray(part.vao);
-   if(program===world)gl.vertexAttrib1f(3,part.face?18:15);
+   if(program===world)gl.vertexAttrib1f(3,part.kind||(part.face?18:15));
    gl.uniformMatrix4fv(program.l.transform,false,part.mat);
    gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_INT,0);
   }
@@ -202,7 +230,7 @@ function Harbour(canvas,gl) {
    if(!inFrame(eye,axes,scale,{center:[p[0],p[1],p[2]+.84],r:1.95}))continue;
    const parts=pose(body,clock);
    origins.set(p,3*i);gl.uniform3fv(shade.l.origin,p);
-   gl.viewport((i%2)*side,(i>>1)*side,side,side);drawParts(shade,parts);
+   gl.viewport((i%3)*side,Math.floor(i/3)*side,side,side);drawParts(shade,parts);
    draws.push(parts);
   }
   gl.viewport(0,0,frame.w,frame.h);gl.bindVertexArray(null);
@@ -214,15 +242,20 @@ function Harbour(canvas,gl) {
   const draws=cast(eye,axes,scale,clock,town,h);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.disable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
-  sceneProgram(sky,eye,axes,scale,clock);bind(sky,'vault',textures.sky,0);screen();
+  sceneProgram(sky,eye,axes,scale,clock);screen();
   gl.enable(gl.DEPTH_TEST);
   sceneProgram(world,eye,axes,scale,clock);
-  bind(world,'sand',textures.sand,0);bind(world,'grain',textures.grain,1);
+  bind(world,'grain',textures.grain,1);
   gl.uniform3fv(world.l.hero,h?h.pos:[-800,-800,0]);
   gl.uniform3fv(world.l['figures[0]'],origins);bind(world,'silhouettes',atlas,3);
+  const visible=decor.filter(part=>inFrame(eye,axes,scale,part));
+  bind(world,'sailArt',textures.print,4);
+  if(visible.some(part=>part.kind===21)&&imprint.update(clock))
+   gl.texSubImage2D(t,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,imprint.canvas);
   drawScene(world,eye,axes,scale,false,false);
   gl.uniform3f(world.l.low,0,0,0);gl.uniform3f(world.l.extent,1,1,1);
   gl.uniform1i(world.l.action,0);gl.vertexAttrib1f(3,15);
+  drawParts(world,visible);
   for(const list of draws)drawParts(world,list);
   gl.bindVertexArray(null);
   sceneProgram(sea,eye,axes,scale,clock);screen();
@@ -231,5 +264,5 @@ function Harbour(canvas,gl) {
   bind(finish,'depthMap',frame.z,0);bind(finish,'colourMap',frame.rgb,1);bind(finish,'grain',textures.grain,2);
   gl.uniform2f(finish.l.pixel,1/frame.w,1/frame.h);screen();
  }
- return {mount,resize,draw,ground};
+ return {mount,resize,draw,ground,clearance:probe.clearance};
 }

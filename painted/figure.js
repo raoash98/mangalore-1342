@@ -226,7 +226,7 @@ makeFace(false);
 begin();
 turned(ivory,[[4.72,9.63,10.38,0,-.35],[8,11.54,12.42,0,-.55],[12.04,11.98,12.67,0,-.59],[15.92,10.26,11.44,0,-.5],[18.64,6.35,7.12],[19.18,2.58,3.18]],20);
 for(const [z,tilt,w,t,rx,ry] of [[6.94,-.077,2.84,buff,11.48,12.16],[8.08,.144,3.55,ivory,11.99,12.56],[10.18,-.216,3.18,buff,12.34,12.84],[11.28,-.206,3.18,paper,12.61,13.14],[12.37,.196,3.64,red,12.93,13.47],[11.83,.196,.48,gold,13.14,13.65],[13.22,.194,.59,flame,13.08,13.58],[14.83,-.16,2.73,ivory,11.49,11.95],[15.71,-.15,.59,ochre,11.54,12.03]]){
-  turned(t,[[z-w*.48,rx*.935,ry*.935],[z-w*.322,rx,ry],[z+w*.311,rx,ry],[z+w*.5,rx*.923,ry*.923]],24,(p,a)=>[p[0],p[1]-.54,p[2]+p[0]*tilt+.31*S(2*a+.41)],false)
+  turned(t,[[z-w*.48,rx*.935,ry*.935],[z-w*.322,rx,ry],[z+w*.311,rx,ry],[z+w*.5,rx*.923,ry*.923]],20,(p,a)=>[p[0],p[1]-.54,p[2]+p[0]*tilt+.31*S(2*a+.41)],false)
 }
 gem(-1.5,12.77,11.64,2.77,blue);
 ball(red,-5.51,-11.7,10.4,4.12,3.26,4.2,10,6);
@@ -252,8 +252,8 @@ const bridges=[];
 for(const sign of [-1,1]){
   const coords=[-1,-.87,-.67,-.59,-.46,.46,.59,.67,.87,1],
         colours=[navy,navy,gold,gilt,blue,blue,gilt,gold,navy,navy];
-  const web=seq(29,i=>{
-    const f=i/28,z=4.91+f*44.21,
+  const web=seq(20,i=>{
+    const f=i/19,z=4.91+f*44.21,
           [,a,b]=chestRad(z),cx=(-a+4.47)*(1-f)+10.82*f;
     return coords.map(s=>{
       const xx=cx+4.38*s;
@@ -263,8 +263,8 @@ for(const sign of [-1,1]){
   bridges.push(web.at(-1));
   grid(i=>colours[sign<0?i:9-i],sign<0?web:web.map(row=>row.slice().reverse()),false);
   if(sign>0){
-    const arc=seq(11,k=>bridges[0].map((p,i)=>{
-      const q=mix(p,bridges[1][i],k/10);q[2]+=(2.73-1.62*coords[i])*S(k*PI/10);return q
+    const arc=seq(8,k=>bridges[0].map((p,i)=>{
+      const q=mix(p,bridges[1][i],k/7);q[2]+=(2.73-1.62*coords[i])*S(k*PI/7);return q
     }));
     grid(i=>colours[i],arc,false)
   }
@@ -278,7 +278,7 @@ band(blue,6.93,16.63,11.89,10.18,22);
 for(const z of [2.58,10.92])band(gold,z,16.82,12.16,1.14,22);
 for(let k=0;k<16;k++){
   const a=T*k/16;
-  ball(gilt,16.67*C(a),12.01*S(a),6.64,.974,.91,.924,6,4)
+  ball(gilt,16.67*C(a),12.01*S(a),6.64,.974,.91,.924,5,3)
 }
 gem(0,12.62,6.74,3.54);
 end('belt');
@@ -339,14 +339,14 @@ for(const d of [-1,1]){
 }
 function pennant(id,f,base,trim,fringe){
   begin();
-  const X=[-1,-.939,-.812,-.745,-.638,-.53,0,.53,.638,.745,.812,.939,1];
+  const X=[-1,-.939,-.812,-.745,-.638,0,.638,.745,.812,.939,1];
   const rows=[0,.16,.31,.45,.57,.69,.76,.78,.82,.84,.9,.92,.97,1];
   const paint=(i,j)=>{
     if(j===7||j===11)return gilt;
     if(j===8||j===10)return trim;
-    if(i===2||i===10)return gold;
-    if(i===0||i===12)return trim;
-    return i===3||i===9?trim:base
+    if(i===2||i===8)return gold;
+    if(i===0||i===10)return trim;
+    return i===3||i===7?trim:base
   };
   grid(paint,rows.map(t=>X.map(s=>f(s,t))),false);
   if(fringe)for(let i=0;i<8;i++){
@@ -359,39 +359,70 @@ pennant('headTie',(s,t)=>[-t*7.71+s*(1.58+3.61*t)+1.4*S(6*t),-t*15.63+1.07*s,-17
 pennant('tieFold',(s,t)=>[t*3.94+s*(2.56+1.78*t),-t*13.62+s,-13.4*t+2.96*S(5*t)-s*1.27],flame,red,false);
 pennant('frontPleat',(s,t)=>[1.42+s*(2.7+t*3.91),12.72+4.41*t+1.57*S(t*3.14)+.71*C(s*11),-28.44*t+.86*s],ivory,red,false);
 pennant('beltTie',(s,t)=>[-10.08*t+s*(2.1+2.61*t),-8.68*t+s*1.41+2.34*S(6*t),-24.3*t+1.42*s],blue,navy,true);
-window.courierParts=function(phase=0,moving=false,time=0,reach=0){
+// One phase unit is one step. Hold a planted foot stationary over 58 cm
+// walking or 130 cm running, then fold the leg and sweep the heel through.
+// Each knot gives time, forward position and velocity, sole clearance, pitch.
+const walkArc=[[1,-29,-58,0,-.52],[1.14,-31,27,4.3,-.75],[1.44,-7,115,7.6,-.46],
+  [1.72,22,71,4.4,.01],[1.89,31,0,1.9,.20],[2,29,-58,0,.16]];
+const runArc=[[.51,-41.3,-130,0,-.91],[.72,-55,0,15,-1.19],[1,-39,87,31,-1.37],
+  [1.26,-10,130,24,-1.11],[1.55,25,97,14,-.47],[1.8,36.5,0,9.9,.06],[2,25,-130,0,.09]];
+const lerp=(a,b,u)=>a+(b-a)*u,clamp=u=>Math.min(1,Math.max(0,u));
+function ease(u){u=clamp(u);return u*u*(3-2*u)}
+function ankle(t,arc){
+  if(t<=arc[0][0]){
+    const walk=arc===walkArc;
+    return walk?[29-58*t,0,.16*ease(1-5*t)-.52*ease((t-.67)/.33)]
+               :[25-130*t,0,.09*ease(1-8*t)-.91*ease((t-.22)/.29)]
+  }
+  let j=1;while(t>arc[j][0])j++;
+  const a=arc[j-1],b=arc[j],h=b[0]-a[0],u=(t-a[0])/h,e=ease(u);
+  return [lerp(a[1],b[1],e)+u*(1-u)*h*((1-u)*a[2]-u*b[2]),
+          lerp(a[3],b[3],e),lerp(a[4],b[4],e)]
+}
+// The lowest vertex changes from heel to toe as the foot rolls.
+const sole=parts.footL.positions;
+function ground(pitch){
+  const s=-100*S(pitch),c=-100*C(pitch);
+  let z=0;
+  for(let i=1;i<sole.length;i+=3)z=Math.max(z,s*sole[i]+c*sole[i+1]);
+  return z
+}
+window.courierParts=function(phase=0,moving=false,time=0,reach=0,run=0){
   const out=[];
   function add(id,matrix){out.push({...parts[id],matrix});return matrix}
-  const w=moving?1:0,q=((phase%T)+T)%T,r=Math.max(0,Math.min(1,reach)),
-        stride=w*C(q),weight=w*S(q),wind=S(time*3.47)+.62*w*S(2*q-.51),breath=S(2.37*time),
-        H=87+w*(-1.77-2.75*C(2*q-.65))-2.49*r,dx=2.26*weight,
-        hips=add('belt',mat(dx,0,H,0,.034*weight,.076*stride)),
-        chest=add('body',mat(dx,0,H+.29*breath,-.071*w-.141*r-.008*breath,.026*weight+(1-w)*(.031+.014*S(time*1.89)),-.099*stride-.079*r)),
-        neck=chain(chest,0,1.91,67.04,.023*w+.068*r+.011*S(time*1.83),-.012*weight,.047*stride+.055*S(1.88*time));
+  const w=clamp(+moving),g=clamp(run),sprint=w*g,q=((phase%T)+T)%T,r=clamp(reach),
+        stride=w*C(q),weight=w*S(q+.69*g),wind=S(time*3.47)+(.62*w+.46*sprint)*S(2*q-.51),
+        breath=S(2.37*time),lean=.064*w+.179*sprint,
+        H=lerp(87,lerp(84.12-2.47*C(2*q-.28),82-5.48*C(2*q-1.46),g),w)-2.49*r,
+        dx=(2.38-.85*g)*weight,twist=(.101+.145*g)*w*C(q-.12),
+        hips=add('belt',mat(dx,0,H,0,-.04*weight,(.079+.069*g)*stride)),
+        chest=add('body',mat(dx,0,H+.29*breath,-lean-.141*r-.008*breath+.023*sprint*S(2*q),.024*weight+(1-w)*(.031+.014*S(time*1.89)),-twist-.079*r)),
+        neck=chain(chest,0,1.91,67.04,.68*lean+.068*r+.011*S(time*1.83),-.018*weight,.72*twist+.055*S(1.88*time));
   add('face',neck);add('eyes',blink(neck,time));add('turban',neck);
-  add('headTie',chain(neck,-5.51,-12.28,10.49,-.16*w+.066*wind,.13+.09*wind,.16*wind));
-  add('tieFold',chain(neck,-4.51,-12.26,10.49,-.17*w+.087*S(time*3.47+.81),.014*wind,.08*wind));
+  add('headTie',chain(neck,-5.51,-12.28,10.49,-.19*w-.43*sprint+.086*wind,.13+.09*wind,.16*wind));
+  add('tieFold',chain(neck,-4.51,-12.26,10.49,-.17*w-.31*sprint+.091*S(time*3.47+.81)+.065*w*S(2*q-1.31),.014*wind,.08*wind));
   add('purse',chain(hips,0,0,0,.055*weight,.02*stride,-.061*stride));
-  add('frontPleat',chain(hips,0,0,2.87,.254*Math.abs(stride)+.065*w-.05*r,.043*weight));
-  add('beltTie',chain(hips,-9.72,-9.42,8.11,-.17-.18*w+.087*wind,.071*wind,.093*wind));
+  add('frontPleat',chain(hips,0,0,2.87,.25*Math.abs(stride)+.065*w+sprint*(.35-.16*C(2*q-1.24))-.05*r,.043*weight));
+  add('beltTie',chain(hips,-9.72,-9.42,8.11,-.17-.18*w-.59*sprint+.112*wind,.071*wind,.093*wind));
   for(const d of [-1,1]){
-    const suffix=d>0?'R':'L',t=(q/PI+(d>0?0:1))%2,f=t<1?t:2-t,
-          lift=t<1?0:Math.max(0,S((t-1)*PI)),
-          py=d*stride*.62,px=d*8.84+dx,pz=H-.21*d*weight,
-          pitch=w*(.119*Math.max(0,1-4*f)-.347*Math.max(0,4*f-3)-.41*lift),
-          ax=d*(w?8.84:12.39),ay=w?29-58*f:d*4.4,
-          az=6.03+w*14.3*lift+Math.max(0,-14.06*S(pitch),4.66*S(pitch)),
-          bx=ax-px,by=ay-py,bz=pz-az,L=hypot(bx,bz),D=hypot(L,by),
-          a=atan2(by,L)+acos(Math.max(-1,Math.min(1,D/82))),
-          thigh=mat(px,py,pz,0,-atan2(bx,bz));
-    // Bend about the projected lateral axis so foot contact is stable.
-    const A=add('thigh'+suffix,chain(thigh,0,0,0,a));
-    const kx=100*(A[12]-A[8]*.41),ky=100*(A[13]-A[9]*.41),kz=100*(A[14]-A[10]*.41);
-    const shin=chain(mat(kx,ky,kz,0,-atan2(ax-kx,kz-az)),0,0,0,atan2(ay-ky,hypot(kz-az,ax-kx)));
-    add('shin'+suffix,shin);
-    add('foot'+suffix,mat(ax,ay,az,pitch,0,-.104*d));
-    const upper=add('upper'+suffix,chain(chest,18.73*d,0,44.07-.64*d*(1-w),-.199-.52*stride*d-(w?0:.053*breath+.103*d)+r*(d>0?1.354:-.115),-(.165+.023*breath)*d,-.067*d));
-    add('fore'+suffix,chain(upper,0,0,-24.54,.532-.174*d*stride+.092*r+(1-w)*(.14*d+.055*S(time*1.97)),.154*d-.055*r,-.184*d))
+    const suffix=d>0?'R':'L',t=(q/PI+(d>0?0:1))%2,
+          walk=ankle(t,walkArc),rush=g?ankle(t,runArc):walk,
+          py=d*stride*(.7+.59*g),px=d*8.84+dx,pz=H+.35*d*weight,
+          pitch=w*lerp(walk[2],rush[2],g),
+          ax=d*lerp(12.39,8.84-2.24*g,w),ay=lerp(d*4.4,lerp(walk[0],rush[0],g),w),
+          bx=ax-px,by=ay-py,
+          az=Math.max(ground(pitch)+w*lerp(walk[1],rush[1],g),pz-Math.sqrt(81.96**2-bx*bx-by*by)),
+          bz=pz-az,L=hypot(bx,bz),D=hypot(L,by),
+          a=atan2(by,L)+acos(Math.min(1,D/82)),b=-atan2(bx,bz);
+    // Both links share the same lateral plane and meet exactly at the knee.
+    const A=add('thigh'+suffix,mat(px,py,pz,a,b));
+    add('shin'+suffix,chain(A,0,0,-41,2*(atan2(by,L)-a)));
+    add('foot'+suffix,mat(ax,ay,az,pitch,0,-(.104-.06*sprint)*d));
+    const swing=d*w*C(q+.20*g),
+          upper=add('upper'+suffix,chain(chest,18.73*d,0,44.07-.64*d*(1-w),
+            -.199-(.472+.319*g)*swing-(1-w)*(.053*breath+.103*d)+r*(d>0?1.354:-.115),
+            -(.165+.023*breath+.053*sprint)*d,-.067*d));
+    add('fore'+suffix,chain(upper,0,0,-24.54,.532+.785*sprint-(.174+.113*g)*swing+.092*r+(1-w)*(.14*d+.055*S(time*1.97)),.154*d-.055*r,-(.184-.07*sprint)*d))
   }
   return out;
 };

@@ -1,4 +1,4 @@
-/* Three working residents. Movement and hits are in the same local metres as the port. */
+/* Life on the quay. Movement and collisions are in the same local metres as the port. */
 function livingPort(walk,stage){
  const {sin,cos,atan2,hypot,PI,exp,min,max,abs}=Math;
  const clamp=(n,l,h)=>max(l,min(h,n));
@@ -34,35 +34,38 @@ function livingPort(walk,stage){
  }
  resident('Pepper merchant',12.28,9.97,-2.60,.69,(t,a)=>merchantParts(t,a.attention));
  resident('Cloth seller',19.62,23.56,-2.57,.7,(t,a)=>sellerParts(t,a.attention));
- const boat=resident('Boatman',8.52,10.42,PI-.09,.58,(t,a)=>boatmanParts(a.step,a.walking,t,a.attention));
- boat.step=0;boat.walking=true;
- let direction=-1,rest=0,stop=0,clock=0;
- const lo=8.58,hi=16.72;
- const path=y=>8.6+.21*cos((y-8.58)*.78);
- function update(dt,player){
-  clock+=dt;
-  const a=boat.pos;
-  const approach=distance(player,a);
-  rest=max(0,rest-dt);stop=max(0,stop-dt);
-  const remaining=direction>0?hi-a[1]:a[1]-lo;
-  const speed=(1.08+.07*sin(clock*1.38))*(.28+.72*clamp(remaining/.58,0,1));
-  let y=a[1]+direction*speed*dt;
-  const end=y<lo||y>hi;
-  y=clamp(y,lo,hi);const x=path(y);
-  let aim=atan2(-.21*.78*sin(.78*(y-8.58))*direction,direction);
-  if(stop>0)aim=atan2(player[0]-a[0],player[1]-a[1]);
-  else if(rest>1.26)aim=-1.53;
-  const delta=turn(boat.yaw,aim);
-  boat.yaw+=clamp(delta*(1-exp(-6.2*dt)),-dt*2.7,dt*2.7);
-  const obstructed=distance(player,[x,y])<.92&&distance(player,[x,y])<approach;
-  const moving=stop===0&&!obstructed&&rest===0&&abs(delta)<.17;
-  if(moving){
-   const stride=distance(a,[x,y]);
-   boat.step+=stride*5.4165;
-   a[0]=x;a[1]=y;a[2]=height(x,y);
-   if(end){direction*=-1;rest=3.5}
+ const boat=resident('Boatman',9.24,16.75,PI-.09,.62,(t,a)=>boatmanParts(a.step,a.walking,t,a.attention));
+ const carrier=resident('Carrier',7.47,6.01,.054,.58,(t,a)=>carrierParts(a.step,a.gait,t));
+ let clock=0;
+ function stroll(actor,lo,hi,path,dir,rate,pace){
+  Object.assign(actor,{step:.27,gait:1,walking:true});
+  let rest=0;
+  return (dt,player)=>{
+   const a=actor.pos;
+   rest=max(0,rest-dt);
+   const remaining=dir>0?hi-a[1]:a[1]-lo;
+   const speed=(rate+.027*sin(clock*1.38))*(.29+.71*clamp(remaining/.48,0,1));
+   const y=clamp(a[1]+dir*speed*dt,lo,hi),x=path(y);
+   let aim=atan2((path(y+.02)-path(y-.02))*25*dir,dir);
+   if(rest>1.23)aim=-1.49;
+   const delta=turn(actor.yaw,aim);
+   actor.yaw+=clamp(delta*(1-exp(-7*dt)),-dt*2.6,dt*2.6);
+   const blocked=distance(player,[x,y])<.86&&distance(player,[x,y])<distance(player,a);
+   const moving=!blocked&&!rest&&abs(delta)<.21;
+   if(moving){
+    const stride=distance(a,[x,y]);
+    actor.step+=stride*pace;
+    a[0]=x;a[1]=y;a[2]=height(x,y);
+    if(y===lo||y===hi){dir*=-1;rest=2.45+1.25*cos(clock)**2}
+   }
+   actor.walking=moving;
+   actor.gait+=((moving?1:0)-actor.gait)*(1-exp(-dt*15));
   }
-  boat.walking=moving;
+ }
+ const walkBoat=stroll(boat,12.22,18.61,y=>9.12+.16*cos((y-17)*.78),-1,1.045,5.4165);
+ const walkWater=stroll(carrier,4.15,10.12,y=>7.47+.072*(y-6),1,.745,6.041524);
+ function update(dt,player){
+  clock+=dt;walkBoat(dt,player);walkWater(dt,player);
   for(const actor of cast){
    const rel=turn(actor.yaw,atan2(player[0]-actor.pos[0],player[1]-actor.pos[1]));
    const separation=distance(actor.pos,player);
@@ -76,7 +79,7 @@ function livingPort(walk,stage){
    const f=t<3.5?t:(t-3.5)%interval+3.5;
    const glance=t<3.5?1-clamp((t-1.88)/.71,0,1):
        clamp((f-4.1)/.65,0,1)*(1-clamp((f-5.72)/.61,0,1));
-   const active=actor===boat?stop>0?.98:.42:glance;
+   const active=actor===boat?.42:glance;
    const gaze=interest*active;
    actor.attention+=(gaze-actor.attention)*(1-exp(-4*dt));
    const inclination=atan2(player[2]+1.606-actor.pos[2]-1.536,max(.8,separation));
@@ -102,36 +105,5 @@ function livingPort(walk,stage){
   }
   return d;
  }
- // Click on a head or body as well as the nearby seal. Ignore people behind a building.
- function project(eye,basis,scale){
-  for(const actor of cast){
-   const [x,y,z]=actor.pos,dx=x-eye[0],dy=y-eye[1];
-   const screen=h=>{
-    const dot=i=>basis[i]*dx+basis[i+1]*dy+basis[i+2]*(z+h-eye[2]);
-    const depth=dot(6);
-    return [.5+dot(0)/(2*depth*scale[0]),.5-dot(3)/(2*depth*scale[1]),depth];
-   };
-   const foot=screen(0),head=screen(1.77),centre=screen(.91);
-   actor.box=null;
-   if(centre[2]<.3||centre[2]>10||head[2]<.1||foot[2]<.1)continue;
-   if(actor===cast[1]&&eye[1]<18.4)continue;
-   const w=.41/(2*centre[2]*scale[0]);
-   actor.box=[centre[0]-w,head[1],centre[0]+w,foot[1],centre[2]];
-  }
- }
- function hit(x,y){
-  let chosen=-1,depth=Infinity;
-  cast.forEach((actor,i)=>{
-   const box=actor.box;
-   if(box&&x>box[0]&&x<box[2]&&y>box[1]&&y<box[3]&&box[4]<depth){chosen=i;depth=box[4]}
-  });
-  return chosen;
- }
- function findBoatman(){
-  stop=7.5;
-  const [x,y]=boat.pos;
-  const u=x+2.35,v=y-1.06;
-  return [u,v,atan2(x-u,y-v),-.288];
- }
- return {cast,update,move,project,hit,findBoatman,greet:()=>stop=Math.max(stop,5.4)};
+ return {cast,update,move};
 }
