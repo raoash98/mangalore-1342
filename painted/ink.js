@@ -1,0 +1,241 @@
+'use strict';
+const shaderHeader='#version 300 es\nprecision highp float;\nprecision highp int;\n';
+
+
+
+const optics=`
+uniform vec3 eye;
+uniform mat3 basis;
+uniform vec2 scale;
+uniform float clockTime;
+uniform sampler2D vault;
+const float PI=3.14159265359;
+const vec3 sun=vec3(-.783,.235,.576);
+`;
+const projectionVS=shaderHeader+`
+out vec2 uv;
+void main(){
+ vec2 corner=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ uv=corner;
+ gl_Position=vec4(corner*2.-1.,0.,1.);
+}
+`;
+const attributes=`
+layout(location=0) in vec3 xyz;
+layout(location=1) in vec3 colour;
+layout(location=2) in vec3 normal;
+layout(location=3) in float kind;
+uniform mat4 transform;
+uniform vec3 low;
+uniform vec3 extent;
+`;
+const worldVS=shaderHeader+attributes+optics+`
+uniform int action;
+out vec3 wp;
+out vec3 paint;
+out vec3 nn;
+flat out int matID;
+void main(){
+ vec3 local=low+extent*xyz;
+ vec3 p=(transform*vec4(local,1.)).xyz;
+ int k=int(kind+.5);
+ if(k==6){
+  float w=min(.114,max(0.,local.z-.48)*.011);
+  float wave=clockTime*1.56+.36*p.x+.428*p.y+1.83*sin(p.z*.459)+.61*sin(p.x*.683+clockTime*.612);
+  w*=.76+.29*sin(clockTime*.843-.166*p.y);
+  p.xy+=w*vec2(sin(wave)+.23*sin(3.88*wave),.58*cos(wave*1.5));
+ }
+ if(action==4){
+  bool store=p.y<19.;
+  float h=store?3.68:p.y<22.?3.04:3.19;
+  float drop=clamp(h-p.z,0.,1.59);
+  float sideways=store?p.y:p.x;
+  float wave=.025*sin(2.11*clockTime+sideways*3.1-1.84*drop)+.011*cos(3.56*clockTime+sideways*4.7-1.3*drop);
+  p.xy+=(store?vec2(-1.,.15):vec2(.17,-1.))*drop*drop*wave;
+ }
+ if(k==14)p.xy+=.004*vec2(sin(clockTime*12.+p.y),cos(clockTime*9.+p.x));
+ if(action==1 || action==2){
+  float q=action==1?0.:1.73;
+  float dz=.023*sin(1.757*clockTime+q)+.017*cos(1.021*clockTime+q);
+  p.z+=dz*(action==1?1.:1.57);
+  p.x+=.021*cos(clockTime*.843+q);
+ }
+ wp=p;paint=colour;nn=mat3(transform)*normal;matID=k;
+ vec3 camera=(p-eye)*basis;
+ gl_Position=vec4(camera.xy/scale,camera.z*1.0002-.085,camera.z);
+}
+`;
+
+const domeFS=shaderHeader+optics+`
+in vec2 uv;
+out vec4 frag;
+void main(){
+ vec3 v=normalize(basis*vec3((uv*2.-1.)*scale,1.));
+ float theta=atan(v.x,v.y)/(2.*PI);
+ vec2 st=vec2(abs(2.*fract(2.*theta+.29)-1.),.988-asin(clamp(v.z,-1.,1.))*1.66);
+ vec3 c=texture(vault,clamp(st,.004,.996)).rgb;
+ c=mix(c,vec3(.62,.131,.083),1.-smoothstep(-.27,.055,st.y));
+ float r=length(v-normalize(vec3(-.12,1.,.307)));
+ float sunEdge=1.-smoothstep(.048,.05,r);
+ vec3 gold=vec3(1.,.793,.298);
+ c=mix(c,vec3(.52,.127,.041),1.-smoothstep(.051,.052,r));
+ c=mix(c,gold,sunEdge);
+ c=mix(c,gold,(1.-smoothstep(.00065,.00175,abs(r-.056)))*.9);
+ frag=vec4(c,1.);
+}
+`;
+const seaFS=shaderHeader+optics+`
+in vec2 uv;
+out vec4 frag;
+float curl(vec2 p){
+ vec2 q=fract(p)-.5;
+ float h=q.y+.46*q.x*q.x*2.;
+ float w=length(fwidth(p));
+ return (1.-smoothstep(.018,.026+.75*w,abs(abs(h)-.076)))*(1.-smoothstep(.08,.42,w))*(1.-smoothstep(.42,.5,abs(q.x)));
+}
+void main(){
+ vec3 v=basis*vec3((uv*2.-1.)*scale,1.);
+ if(v.z>=-.0001) discard;
+ float t=-eye.z/v.z;
+ vec2 p=eye.xy+v.xy*t;
+ vec2 q=p*vec2(.86,1.19);
+ q.x+=.12*sin(1.62*p.y+clockTime*.85)+.048*clockTime;
+ q.y+=.08*sin(3.*p.x+.63*clockTime);
+ float a=curl(q),b=curl(q+vec2(.5,.5));
+ float glint=smoothstep(.33,.89,sin(2.2*p.y+.8*p.x+clockTime));
+ vec3 c=mix(vec3(.055,.109,.248),vec3(.097,.217,.404),.5+.35*sin(q.y*6.283)+.12*cos(q.x*3.1415));
+ c=mix(c,vec3(.785,.784,.631),.73*a);
+ c=mix(c,vec3(.957,.711,.286),(.39+.49*glint)*b);
+ c=mix(c,vec3(.59,.59,.531),.26*smoothstep(18.,110.,t));
+ frag=vec4(c,1.);gl_FragDepth=1.0001-.0425/t;
+}
+`;
+const worldFS=shaderHeader+optics+`
+in vec3 wp;
+in vec3 paint;
+in vec3 nn;
+flat in int matID;
+uniform sampler2D sand, grain;
+uniform vec3 hero;
+out vec4 frag;
+const vec3 ink=vec3(.153,.065,.068), cream=vec3(.985,.854,.605),gold=vec3(1.,.721,.229),red=vec3(.797,.16,.073);
+float stripe(float v,float w){
+ float aa=max(.0001,fwidth(v));
+ return (1.-smoothstep(w,w+.59*aa,abs(fract(v+.5)-.5)))*(1.-smoothstep(.25,.72,aa));
+}
+float petals(vec2 t){
+ vec2 p=fract(t)-.5; float r=length(p);
+ float a=atan(p.y,p.x+.00001);
+ float f=smoothstep(.022,.036,r)*(1.-smoothstep(.124,.172,r-.056*cos(6.*a)));
+ return max(f,1.-smoothstep(.024,.054,r))*(1.-smoothstep(.075,.35,length(fwidth(t))));
+}
+void main(){
+ int m=matID;
+ vec3 n=normalize(nn);
+ vec3 normal=abs(n);
+ float d=distance(eye,wp);
+ float l=dot(paint,vec3(.28,.56,.16));
+ float light=dot(n,sun);
+ float s=.77+.15*smoothstep(-.15,-.06,light)+.10*smoothstep(.43,.47,light);
+ vec2 uv=normal.z>.661?wp.xy:(normal.x>normal.y?wp.yz:wp.xz);
+ vec3 speck=texture(grain,uv*.67).rgb-.5;
+ float stain=texture(grain,uv*.116).g-.5;
+ float k=clamp(1.56*l+.068+stain*.15,.0,1.);
+ vec3 c=mix(ink,vec3(.98,.678,.237),k);
+ if(m==1||m==12){
+  vec3 cl=texture(sand,vec2(wp.x,30.-wp.y)/30.).rgb;
+  float e=m==1?cl.r*.76+cl.g*.24:.38;
+  c=mix(vec3(.518,.185,.114),vec3(.914,.477,.315),smoothstep(.085,.388,e));
+  c=mix(c,vec3(.977,.629,.441),smoothstep(.4,.57,e));
+  c+=stain*.051+speck.g*.038;
+  c=mix(c,vec3(.63,.275,.15),1.-smoothstep(.01,.36,wp.z));
+  float r=length((wp.xy-hero.xy)*vec2(2.7,2.1));
+  c*=.64+.36*smoothstep(.79,1.1,r);
+  s=1.;
+ }else if(m==2){
+  c=mix(vec3(.254,.099,.036),vec3(.958,.666,.277),k);
+  c=mix(c,ink,.56*stripe(wp.z*4.8+.073*sin(uv.x*7.),.033));
+ }else if(m==3 || m==16){
+  c=mix(vec3(.108,.05,.051),vec3(.736,.268,.097),k);
+  if(m==16){
+   c=mix(vec3(.096,.06,.083),vec3(.411,.172,.049),k);
+   c=mix(c,gold,.95*stripe(wp.z*2.25,.049));
+   c=mix(c,gold,petals(uv*2.25));
+  }else{
+   c=mix(c,gold*.92,stripe(wp.z*1.6,.012)*.66);
+   c+=.027*sin(98.*uv.x+sin(uv.y*6.));
+  }
+ }else if(m==4){
+  c=mix(vec3(.35,.101,.072),vec3(.93,.41,.206),k);
+  c+=.075*speck.g;
+ }else if(m==5){
+  c=mix(vec3(.594,.254,.051),vec3(.993,.728,.266),.18+.8*k);
+  float across=abs(n.x)>abs(n.y)?wp.y:wp.x;
+  c=mix(c,ink,.45*stripe(across*10.+.097*sin(15.*wp.z),.039));
+  c=mix(c,cream,.62*stripe(wp.z*4.7,.039));
+ }else if(m==6){
+  c=mix(vec3(.025,.128,.114),vec3(.124,.386,.194),smoothstep(.098,.52,k));
+  c=mix(c,vec3(.614,.628,.17),smoothstep(.467,.954,k));
+  c=mix(c,vec3(.975,.685,.175),.29*stripe((uv.x+.36*uv.y)*9.,.014));
+  s=.9+light*.137;
+ }else if(m==7){
+  c=mix(vec3(.814,.483,.259),vec3(1.,.894,.679),k);
+  if(normal.z<.35){
+   float frieze=wp.z-3.07;
+   float line=stripe(frieze*1.17+.5,.013)+stripe(frieze*1.17+.448,.008);
+   c=mix(c,red,clamp(.82*line+petals(vec2(uv.x*1.9,frieze*1.17+.5)),0.,1.));
+  }
+ }else if(m==8 || m==14){
+  c=mix(vec3(.89,.397,.025),vec3(1.,.894,.424),k);
+  if(m==14)c=vec3(1.,.93,.596);
+ }else if(m==10||m==17){
+  bool scarlet=paint.r>1.43*paint.g&&paint.r>paint.b;
+  bool blue=paint.b>paint.r*1.045;
+  c=(m==17)?cream:(scarlet?red:blue?vec3(.059,.148,.336):l>.48?cream:vec3(.096,.338,.253));
+  c*=.767+.287*k;
+  float freq=m==17?.71:3.8;
+  vec2 t=uv*freq; t.x+=.5*floor(t.y);
+  float f=petals(t)+.7*stripe(uv.y*freq*.5,.019);
+  c=mix(c,(m==17||(!blue&&!scarlet&&l>.48))?red:gold,min(1.,f));
+ }else if(m==11){
+  c=mix(vec3(.29,.071,.043),vec3(.919,.331,.13),k);
+  c=mix(c,cream,.863*stripe(wp.z*6.,.026));
+ }else if(m==13){
+  c=mix(vec3(.247,.257,.338),vec3(.714,.441,.23),.4+.38*sin(uv.x*7.));
+ }else if(m==15){
+  c=paint;s=.9+.1*s;
+ }else{
+  c=mix(c,paint,.21);
+ }
+ c*=s+speck.g*.066+speck.r*.04+stain*.067;
+ c=mix(c,vec3(.641,.442,.269),.28*smoothstep(28.,132.,d));
+ frag=vec4(c,1.);
+}
+`;
+const finishFS=shaderHeader+`
+in vec2 uv;
+uniform highp sampler2D depthMap;
+uniform sampler2D colourMap,grain;
+uniform vec2 pixel;
+out vec4 frag;
+float value(vec3 p){return dot(p,vec3(.265,.593,.142));}
+float z(vec2 p){return 1.0001-texture(depthMap,p).r;}
+void main(){
+ vec2 u=vec2(pixel.x,0.),v=vec2(0.,pixel.y);
+ vec3 c=texture(colourMap,uv).rgb;
+ float f=z(uv);float l=z(uv-u),r=z(uv+u),b=z(uv-v),t=z(uv+v);
+ float contour=max(abs(l+r-2.*f),abs(b+t-2.*f))/f;
+ float edge=smoothstep(.011,.081,contour);
+ float sheen=max(abs(value(texture(colourMap,uv-u).rgb-texture(colourMap,uv+u).rgb)),abs(value(texture(colourMap,uv-v).rgb-texture(colourMap,uv+v).rgb)));
+ vec3 fibre=texture(grain,gl_FragCoord.xy/vec2(textureSize(grain,0))).rgb;
+ float mottle=texture(grain,gl_FragCoord.xy*.00167).g-.5;
+ float fine=fibre.r-.5;
+ vec3 ink=vec3(.126,.057,.048);
+ float stroke=max(.89*edge,.56*smoothstep(.143,.452,sheen));
+ c=mix(c,ink,stroke*(.936+.24*fine));
+ c+=.135*fine+.10*(fibre.g-.5)+.128*mottle;
+ c=mix(c,vec3(.997,.79,.341),.35*smoothstep(.924,.991,fibre.r+.22*(fibre.g-.5)));
+ c*=1.-.136*dot(uv-.5,uv-.5);
+ frag=vec4(c,1.);
+}
+`;

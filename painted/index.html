@@ -1,0 +1,40 @@
+<!doctype html><html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#241e2a">
+<title>Mangalore 1342 · The Painted Port</title>
+<link rel="preload" as="image" href="landing.webp">
+<link rel="stylesheet" href="folio.css?v=1"><link rel="stylesheet" href="trade.css">
+<link rel="icon" href="data:,">
+</head><body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<g id="petal"><path d="M0-3 Q-6-9 0-16 Q6-9 0-3Z" fill="#eab551" stroke="#f9d17a" stroke-width=".5"/><path d="M0-5V-12" stroke="#a7381c" stroke-width=".95"/></g>
+<g id="quad"><use href="#petal"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(270)"/></g>
+<symbol viewBox="-21 -21 42 42" id="rose"><circle r="20" fill="#992b1a" stroke-width="1" stroke="#efb64a"/><circle r="17.7" fill="none" stroke="#f4c969" stroke-width=".75" stroke-dasharray="1 2"/><use href="#quad"/><use href="#quad" transform="rotate(45)"/><circle r="4" fill="#ffc756" stroke="#651b1a" stroke-width=".7"/><circle r="2" fill="#862919"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="m2 5 6-2.5 8 3L22 3v16l-6 2.5-8-3-6 2.5zM8 2.5v16M16 5.5v16"/><path d="m4 12 1-2m6-1 2 2m5 2 2-3" /></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M10 17V5l11-2v12M10 9l11-2"/><ellipse cx="6.5" cy="17.7" rx="3.5" ry="2.6"/><ellipse cx="17.5" cy="15.7" rx="3.5" ry="2.6"/></symbol>
+<symbol id="view" viewBox="0 0 24 24"><path d="M1 12Q12-4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.25" fill="currentColor"/></symbol>
+<symbol id="pepper" viewBox="0 0 24 24"><path d="M4 13q2-6 8-6t8 6M2 13h20l-3 8H5ZM4 16h16M8 16l2 5m6-5-2 5M11 4q-4 2-6-2 4-1 6 2Zm1 3q0-5 6-5"/><path d="m9 11 1-.4m3 .4 1-.5"/></symbol>
+<symbol id="indigo" viewBox="0 0 24 24"><path d="M3 5Q3 2 6 2h12q3 0 3 3t-3 3H6q-3 0-3-3Z M5 8v13h14V8M5 18h14m-11-5 4-3 4 3-4 3Z"/><circle cx="17" cy="5" r="1.4"/></symbol>
+<symbol id="water" viewBox="0 0 24 24"><path d="M8 3h8v2l-2 2q11 8 2 14H8Q-1 15 10 7L8 5ZM8 5h8M5 13q7 3 14 0M5 16q7 3 14 0"/></symbol>
+<symbol id="sail" viewBox="0 0 24 24"><path d="M2 16h20l-4 5H7ZM11 16V1L3 13h8m3-9 6 9h-6z"/></symbol>
+</defs></svg>
+<canvas id="port" aria-label="Mangalore waterfront. Drag to look around. Use the arrow keys to walk." tabindex="0"></canvas>
+<div class="frame"></div>
+<main hidden id="play">
+<header><div class="brand"><svg><use href="#rose"/></svg><div>Mangalore<small>1342 &nbsp; · &nbsp; Tulu Nadu</small></div></div>
+<nav><button id="map" title="Illustrated map (M)" aria-label="Illustrated map"><svg><use href="#chart"/></svg><span>Map</span></button>
+<button id="camera" title="Change view (C)" aria-label="Switch to third person" aria-pressed="false"><svg><use href="#view"/></svg></button>
+<button id="music" title="Music and sound" aria-label="Music and sound" aria-pressed="false"><svg><use href="#sound"/></svg></button>
+<button id="help" title="How to play (H)" aria-label="How to play">?</button></nav></header>
+<div id="notice" role="status"></div>
+<button id="pin" hidden></button>
+<button id="quest" title="Show the illustrated map"><div><small id="area">Pepper landing</small><span id="task">Supply the dhow</span></div>
+<div id="cargo"><svg><use href="#pepper"/></svg><svg><use href="#indigo"/></svg><svg><use href="#water"/></svg></div></button>
+<div id="tips"><kbd>W A S D</kbd> Walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; <kbd>E</kbd> Interact</div>
+<div id="stick"><i></i></div><button id="act" hidden></button>
+</main>
+<section id="loading"><div><svg><use href="#rose"/></svg><small>Tulu Nadu &nbsp; · &nbsp; 1342</small><h1>Mangalore</h1><div id="status" role="status">Opening the painted port…</div><progress max="100" value="6"></progress></div></section>
+<dialog id="book"><button id="close" aria-label="Close">×</button><div id="page"></div></dialog>
+<script src="../geometry.js"></script><script src="../walk.js"></script><script src="ink.js?v=1"></script><script src="press.js?v=1"></script>
+<script src="figure.js"></script><script src="music.js"></script><script src="trade.js"></script><script src="tide.js?v=1"></script>
+</body></html>

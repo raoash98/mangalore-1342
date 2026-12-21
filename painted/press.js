@@ -1,0 +1,160 @@
+'use strict';
+function Harbour(canvas,gl) {
+ const meshes=[],textures={};
+ const aniso=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+ function program(vertex,fragment){
+  const id=gl.createProgram();
+  for(let pair of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const sh=gl.createShader(pair[0]);gl.shaderSource(sh,pair[1]);gl.compileShader(sh);
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh)||'A graphics shader failed to compile');
+   gl.attachShader(id,sh);gl.deleteShader(sh);
+  }
+  gl.linkProgram(id);
+  if(!gl.getProgramParameter(id,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(id)||'Could not link a shader');
+  const uniforms={};
+  for(let i=0;i<gl.getProgramParameter(id,gl.ACTIVE_UNIFORMS);i++){
+   const n=gl.getActiveUniform(id,i).name;uniforms[n]=gl.getUniformLocation(id,n);
+  }
+  return {id,l:uniforms};
+ }
+ const sky=program(projectionVS,domeFS);
+ const empty=gl.createVertexArray();
+ function texture(source,wrap=false){
+  const id=gl.createTexture(),t=gl.TEXTURE_2D;
+  const maxSide=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if(Math.max(source.width,source.height)>maxSide){
+   const copy=document.createElement('canvas'),r=maxSide/Math.max(source.width,source.height);
+   copy.width=Math.floor(source.width*r);copy.height=Math.floor(source.height*r);
+   const ctx=copy.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(source,0,0,copy.width,copy.height);source=copy;
+  }
+  gl.bindTexture(t,id);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+  gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(t,gl.TEXTURE_WRAP_S,wrap||source.width===source.height*2?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  gl.texParameteri(t,gl.TEXTURE_WRAP_T,wrap?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  if(aniso&&source.width===source.height&&source.width>=1024){
+   gl.texParameterf(t,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  }
+  gl.generateMipmap(t);
+  return id;
+ }
+ function attach(m,v,ix,items){
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);const b=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
+  for(const [i,n,type,norm,off] of [[0,3,gl.UNSIGNED_SHORT,true,0],[1,3,gl.UNSIGNED_BYTE,true,7],[2,3,gl.BYTE,true,10],[3,1,gl.UNSIGNED_BYTE,false,6]]){
+   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,type,norm,16,off)
+  }
+  const idx=gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  if(m.id.startsWith('Lengths |'))for(const piece of items)piece.action=4;
+  meshes.push({...m,items,vao,small:/Knotted|Black pepper|Dried ginger|Coiled hawser|Coir \||Sills \||Eaves|Lintel|Brass cup|Adze|Loose husks/.test(m.id)});
+ }
+ function bind(p,n,id,i){
+  gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,id);gl.uniform1i(p.l[n],i)
+ }
+ function sceneProgram(p,eye,axes,scale,clock){
+  gl.useProgram(p.id);
+  if(p.l.eye)gl.uniform3fv(p.l.eye,eye);
+  gl.uniformMatrix3fv(p.l.basis,false,axes);gl.uniform2fv(p.l.scale,scale);
+  if(p.l.clockTime)gl.uniform1f(p.l.clockTime,clock);
+ }
+ function drawScene(p,eye,axes,scale,reflected,lightPass){
+  for(const m of meshes){
+   if((lightPass||reflected)&&m.small)continue;
+   if((lightPass||reflected)&&/Rain pools/.test(m.id))continue;
+   if(reflected&&/Shells and|Fern |Palm roots|Spent palm|Cast leaves/.test(m.id))continue;
+   if(reflected===2&&/Shore \| walk|200 m harbour|Bow line|Canoe line/.test(m.id))continue;
+   if(lightPass&&/Shore \| walk|200 m harbour|trader|Trader|Shore wash|River canoe|Transfer boat|Gathered sail/.test(m.id))continue;
+   if(reflected&&/grit|Loose laterite|Shore wash|Broad shore|Thatch \||Coir|Plaited|Low growth|Folded cloth/.test(m.id))continue;
+   let bound=false;
+   for(const ob of m.items){
+    if(!lightPass&&!inFrame(eye,axes,scale,ob))continue;
+    const d=Math.hypot(ob.center[0]-eye[0],ob.center[1]-eye[1]);
+    if((m.small)&&d>22)continue;
+    if(lightPass&&d>30)continue;
+    if(!bound){
+     gl.uniform3fv(p.l.low,m.mn);gl.uniform3fv(p.l.extent,m.size);gl.bindVertexArray(m.vao);bound=true;
+    }
+    gl.uniformMatrix4fv(p.l.transform,false,ob.mat);
+    if(!lightPass)gl.uniform1i(p.l.action,ob.action);
+    gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);
+   }
+  }
+  gl.bindVertexArray(null)
+ }
+
+ const world=program(worldVS,worldFS), sea=program(projectionVS,seaFS), finish=program(projectionVS,finishFS);
+ const t=gl.TEXTURE_2D,fb=gl.createFramebuffer(),pieces=new Map();
+ let frame=null;
+ function resize(width,height){
+  if(frame && width===frame.w && height===frame.h)return;
+  canvas.width=width;canvas.height=height;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  if(frame){gl.deleteTexture(frame.z);gl.deleteTexture(frame.rgb)}
+  function attachment(depth){
+   const a=gl.createTexture();gl.bindTexture(t,a);
+   for(const flag of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,flag,gl.CLAMP_TO_EDGE);
+   for(const flag of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(t,flag,depth?gl.NEAREST:gl.LINEAR);
+   gl.texImage2D(t,0,depth?gl.DEPTH_COMPONENT24:gl.RGBA8,width,height,0,depth?gl.DEPTH_COMPONENT:gl.RGBA,depth?gl.UNSIGNED_INT:gl.UNSIGNED_BYTE,null);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,depth?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,t,a,0);
+   return a;
+  }
+  frame={w:width,h:height,z:attachment(true),rgb:attachment(false)};
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not create the painting surface.');
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(t,null);gl.viewport(0,0,width,height);
+ }
+ function mount(meta,raw,imgs){
+  textures.sky=texture(imgs[0]);textures.sand=texture(imgs[1]);textures.grain=texture(imgs[2],true);
+  unpackTerrain(meta,raw,(m,v,ix,items)=>{
+   if(/Offshore|Transfer boat|River canoe/.test(m.id)){
+    for(let i=6;i<v.length;i+=16){if(v[i]===3)v[i]=16;if(v[i]===10)v[i]=17}
+   }
+   if(m.id.startsWith('Thatch |'))for(let i=6;i<v.length;i+=16)v[i]=5;
+   if(/^Water jar/.test(m.id))for(let i=6;i<v.length;i+=16)v[i]=11;
+   attach(m,v,ix,items);
+  });
+ }
+ function figure(h,clock){
+  const parts=courierParts(h.phase,h.moving,clock,h.reach),a=Math.cos(h.yaw),b=Math.sin(h.yaw);
+  gl.uniform3f(world.l.low,0,0,0);gl.uniform3f(world.l.extent,1,1,1);
+  gl.uniform1i(world.l.action,0);
+  for(const part of parts){
+   let entry=pieces.get(part.id);
+   if(!entry){
+    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    [part.positions,part.colours,part.normals].forEach((data,k)=>{
+     const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+     gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,0,0);
+    });
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,part.indices,gl.STATIC_DRAW);
+    pieces.set(part.id,entry={vao,mat:new Float32Array(16)});
+   }
+   const m=part.matrix,x=entry.mat;x.set(m);
+   for(let i=0;i<16;i+=4){x[i]=m[i]*a+m[i+1]*b;x[i+1]=-m[i]*b+m[i+1]*a;}
+   for(let i=0;i<3;i++)x[12+i]+=h.pos[i];
+   gl.bindVertexArray(entry.vao);gl.vertexAttrib1f(3,15);gl.uniformMatrix4fv(world.l.transform,false,x);
+   gl.drawElements(gl.TRIANGLES,part.indices.length,gl.UNSIGNED_INT,0);
+  }
+  gl.bindVertexArray(null);
+ }
+ const screen=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
+ function draw(eye,axes,scale,clock,h){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.disable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
+  sceneProgram(sky,eye,axes,scale,clock);bind(sky,'vault',textures.sky,0);screen();
+  gl.enable(gl.DEPTH_TEST);
+  sceneProgram(world,eye,axes,scale,clock);
+  bind(world,'sand',textures.sand,0);bind(world,'grain',textures.grain,1);
+  gl.uniform3fv(world.l.hero,h?h.pos:[-800,-800,0]);
+  drawScene(world,eye,axes,scale,false,false);if(h)figure(h,clock);
+  sceneProgram(sea,eye,axes,scale,clock);screen();
+  gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.useProgram(finish.id);
+  bind(finish,'depthMap',frame.z,0);bind(finish,'colourMap',frame.rgb,1);bind(finish,'grain',textures.grain,2);
+  gl.uniform2f(finish.l.pixel,1/frame.w,1/frame.h);screen();
+ }
+ return {mount,resize,draw};
+}
