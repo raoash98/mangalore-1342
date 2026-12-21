@@ -32,7 +32,7 @@ function livingPort(walk,stage){
    }};
   cast.push(actor);return actor;
  }
- resident('Pepper merchant',12.28,9.97,-1.99,.69,(t,a)=>merchantParts(t,a.attention));
+ resident('Pepper merchant',12.28,9.97,-2.60,.69,(t,a)=>merchantParts(t,a.attention));
  resident('Cloth seller',19.62,23.56,-2.57,.7,(t,a)=>sellerParts(t,a.attention));
  const boat=resident('Boatman',8.52,10.42,PI-.09,.58,(t,a)=>boatmanParts(a.step,a.walking,t,a.attention));
  boat.step=0;boat.walking=true;
