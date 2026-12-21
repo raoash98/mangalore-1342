@@ -70,9 +70,11 @@ function speak(i){
  interact(i);
 }
 function interact(i){
- if(won()||mode)return;
+ if(mode)return;
+ if(i===4){speak(2);return}
+ if(won())return;
  if(i<0){atlas();return}
- if(i!==near){visit(i);return}
+ if(i!==near&&!(near===4&&i<2&&Math.hypot(p[0]-sites[i].point[0],p[1]-sites[i].point[1])<3.86)){visit(i);return}
  if(i===3){if(full())finish();return}
  if(packed(i))return;
  show('puzzle','');
@@ -135,12 +137,16 @@ function prompt(eye,axes,scale,avatar){
   const a=sites[i].point,d=Math.hypot(p[0]-a[0],p[1]-a[1]);
   if(d<best){idx=i;best=d}
  }
- const next=best<(idx===3?4.4:3.86)?idx:-1;
+ // When looking at the boatman, speak to him in preference to an off-screen trade.
+ const b=town.cast[2].box;
+ const facing=b&&b[0]<.54&&b[2]>.46&&b[1]<.74&&b[3]>.34;
+ const inReach=facing&&Math.hypot(p[0]-town.cast[2].pos[0],p[1]-town.cast[2].pos[1])<3.35;
+ const next=inReach&&idx!==3?4:best<(idx===3?4.4:3.86)?idx:-1;
  if(near!==next){
   near=next;act.hidden=near===-1;
-  if(near>=0){$('#tips').style.opacity=0;act.innerHTML=svg(sites[near].icon)+sites[near].label+' <kbd>E</kbd>'}
+  if(near>=0){$('#tips').style.opacity=0;act.innerHTML=(near===4?svg('sail')+'Talk to boatman':svg(sites[near].icon)+sites[near].label)+' <kbd>E</kbd>'}
  }
- if(idx<0||best>10.6){pin.hidden=true;return}
+ if(idx<0||best>10.6||near===4){pin.hidden=true;return}
  const a=sites[idx].point,dx=a[0]-eye[0],dy=a[1]-eye[1],dz=a[2]-eye[2];
  const dot=k=>dx*axes[k]+dy*axes[k+1]+dz*axes[k+2],z=dot(6);
  const x=.5+dot(0)/(2*z*scale[0]),y=.5-dot(3)/(2*z*scale[1]);
