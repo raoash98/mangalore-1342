@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Last Sail · Mangalore 1342</title>
+<meta name="description" content="Run across the spice market, ride the monsoon and catch the last ship out of Mangalore. A one-touch painted platformer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#591f25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%239e241d'/%3E%3Cpath fill='%23ffdb86' d='M2 19L30 21Q14 32 2 19M6 17L20 4L22 19Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="sail.css?v=1">
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<defs>
+<symbol id="pin" viewBox="0 0 32 32"><path d="M16 0Q19 8 17 12Q24 5 27 5Q26 11 20 14Q27 13 32 16Q25 20 20 18Q26 22 27 27Q21 26 17 20Q19 25 16 32Q12 25 14 20Q9 26 5 27Q5 21 12 18Q6 20 0 16Q6 13 12 14Q6 10 5 5Q11 6 14 12Q13 6 16 0" fill="currentColor"/><circle cx="16" cy="16" r="2.6" fill="#8f2f24"/></symbol>
+<symbol id="dhow" viewBox="0 0 32 32"><path d="M1 21 Q14 24 31 22 Q27 31 12 29 Q4 28 1 21 M4 19Q10 10 19 5Q18 13 21 21ZM21 8L28 20H23Z M19 3Q24 1 29 5L19 5Z" fill="currentColor"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21Q2 14 2 8A5.5 5.5 0 0 1 12 5A5.5 5.5 0 0 1 22 8Q22 14 12 21Z" fill="currentColor" stroke="#ffe6a0" stroke-width="1.45"/><path d="M5.6 9Q5 6 8.3 6" stroke="#ffda83" fill="none" stroke-linecap="round" stroke-width="1.36"/></symbol>
+<symbol id="go" viewBox="0 0 18 20"><path d="M3 2Q3 .6 4 .9L17 9Q18 10 17 11L4 19Q3 19.6 3 18Z" fill="currentColor"/></symbol>
+<symbol id="diamond" viewBox="0 0 136 22"><path d="M1 11H52M84 11H135M57 11l11-8 11 8-11 8Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="68" cy="11" r="3" fill="currentColor"/></symbol>
+</defs></svg>
+<main id="board" data-state="title">
+<canvas id="scene" aria-label="The Last Sail. Tap or press Space to jump. Hold to glide, release to dive."></canvas>
+<section id="start">
+ <div class="mast">
+  <div class="place">Mangalore <svg><use href="#pin"/></svg> 1342</div>
+  <h1><small><i></i>The<i></i></small>Last Sail</h1>
+  <svg class="orn"><use href="#diamond"/></svg>
+ </div>
+ <div class="launch">
+  <button class="play" id="startGame" disabled><svg><use href="#go"/></svg><span>Play</span></button>
+  <p id="teaser">Tap to jump <em>✦</em> Hold to glide</p>
+  <span id="record"></span>
+ </div>
+</section>
+<button id="info" class="round left" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><path d="M8 8a4.2 4.2 0 1 1 6.6 3.4Q12 13 12 15m0 4v.12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button id="sound" class="round right" aria-label="Sound" title="Toggle sound" aria-pressed="false"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="mute" d="m16.5 9.5 5 5m0-5-5 5"/><path class="ring" d="M16 8a6.4 6.4 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button>
+<div id="hud" hidden>
+ <div class="numbers"><div class="health" id="health"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg></div>
+ <div id="value">0</div><strong id="streak"></strong></div>
+ <div class="voyage"><span id="district">Spice market</span>
+  <div id="distance"><b></b><i></i><i></i><i></i><i></i><svg><use href="#dhow"/></svg></div>
+ </div>
+ <button class="round right" id="pause" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12m7-12v12" stroke="currentColor" fill="none" stroke-width="4" stroke-linecap="round"/></svg></button>
+ <p id="signal"></p>
+</div>
+<div id="veil" hidden>
+ <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="heading">
+  <div class="place"><svg><use href="#pin"/></svg><span id="chapter"></span><svg><use href="#pin"/></svg></div>
+  <h2 id="heading">Catch the ship</h2>
+  <div id="manual">
+   <p>Race through five districts to reach the last ship. Your courier runs automatically.</p>
+   <dl><dt>Tap</dt><dd>Jump across gaps</dd><dt>Hold</dt><dd>Open your sash and glide</dd><dt>Release</dt><dd>Dive for a higher bounce</dd></dl>
+   <p>Follow the gold. Chain landings, bounce off canopies and smash pots for extra points. Three falls end your run.</p>
+   <small>Space or ↑ to jump &nbsp;·&nbsp; Esc to pause</small>
+  </div>
+  <div id="results" hidden>
+   <div id="tally"></div><small id="best"></small>
+   <div class="stats"><div>Route<b id="covered"></b></div><div>Gold<b id="loot"></b></div><div>Best chain<b id="chain"></b></div></div>
+  </div>
+  <div class="choices">
+    <button class="play" id="continue"><svg><use href="#go"/></svg><span>Play</span></button>
+    <div class="links"><button id="again">Restart</button><button id="home">Home</button></div>
+  </div>
+ </section>
+</div>
+<noscript>Switch on JavaScript to play The Last Sail.</noscript>
+</main>
+<script src="../scroll/shore.js?v=1"></script>
+<script src="../scroll/women.js?v=1"></script>
+<script src="../scroll/men.js?v=1"></script>
+<script src="../scroll/boats.js?v=1"></script>
+<script src="../scroll/pavilion.js?v=1"></script>
+<script src="../scroll/garden.js?v=1"></script>
+<script src="../scroll/pepper.js?v=1"></script>
+<script src="runner.js?v=1"></script>
+<script src="roofs.js?v=1"></script>
+<script src="springs.js?v=1"></script>
+<script src="elephant.js?v=1"></script>
+<script src="dhow.js?v=1"></script>
+<script src="course.js?v=1"></script>
+<script src="world.js?v=1"></script>
+<script src="score.js?v=1"></script>
+<script src="play.js?v=1"></script>
+</body>
+</html>
