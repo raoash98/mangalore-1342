@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#281224">
+<meta name="description" content="Explore the painted waterfront of Mangalore in 1342, from the well to the pepper court. A hand-drawn, playable interpretation of the port.">
+<title>Mangalore 1342 · The painted harbour</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23241429'/%3E%3Cpath fill='%23ffd062' d='M3 19L29 21Q14 32 3 19M6 17L20 5L22 19Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main id="scene">
+<canvas id="harbour" tabindex="0" aria-label="Mangalore in 1342. Walk with the arrow keys or WASD, hold Shift to run. Press M to choose a place or H for help."></canvas>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="tip" role="status" aria-live="polite"></div>
+<nav aria-label="Harbour controls">
+<button id="places" aria-label="Choose a place" title="Places (M)">
+<svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15"/></svg></button>
+<button id="sound" aria-label="Sound" title="Toggle sound" aria-pressed="false">
+<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="mute" d="m16.5 9.5 5 5m0-5-5 5"/><path class="ring" d="M16 8a6.4 6.4 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button>
+<button id="hide" aria-label="Hide controls" title="Hide controls (F)">
+<svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+<button id="help" aria-label="How to explore" title="How to explore (H)">
+<svg viewBox="0 0 24 24"><path d="M8 8a4.2 4.2 0 1 1 6.6 3.4Q12 13 12 15m0 4v.12" stroke-width="2.1"/></svg></button>
+</nav>
+</main>
+<dialog id="panel" aria-labelledby="title">
+<button id="close" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<div class="eyebrow">Mangalore &nbsp;✦&nbsp; 1342</div>
+<h1 id="title">Along the quay</h1>
+<section id="jump"><p>Choose where to start walking.</p>
+<div id="stops"></div>
+</section>
+<section id="guide">
+<p>You’re wearing the blue sash and white headwrap. Follow the waterfront in either direction.</p>
+<p><b>Tap or click</b> where you want to go. Choose a spot on the upper walkway and you’ll take the nearest suitable steps.</p>
+<p><b>On a keyboard</b> use WASD or the arrow keys. Hold Shift to run. Use up and down to climb and descend at the steps.</p>
+<p><b>On touchscreens</b> drag the circle on the left. Push it all the way to run.</p>
+<p>Press F for a clear view. Tap once or press Esc to bring the controls back.</p>
+<div class="note">A painted interpretation of the medieval port.</div>
+</section>
+</dialog>
+<script src="../painted/music.js"></script>
+<script src="courier.js?v=1"></script>
+<script src="boats.js?v=1"></script>
+<script src="women.js?v=1"></script>
+<script src="men.js?v=1"></script>
+<script src="pavilion.js?v=1"></script>
+<script src="pepper.js?v=1"></script>
+<script src="garden.js?v=1"></script>
+<script src="shore.js?v=1"></script>
+<script src="walk.js?v=1"></script>
+<script src="paint.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
