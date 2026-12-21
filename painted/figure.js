@@ -2,6 +2,7 @@
    Model dimensions below are in cm. Exported positions and transforms are always metres. */
 (function(){
 'use strict';
+window.portSculptor=function(){
 const {cos:C,sin:S,atan2,acos,hypot,PI}=Math,T=2*PI;
 const ink=0x2b1718,hair=0x251820,lip=0x802426,skin=0xac5936,brown=0x823b29,sun=0xcd7746,
       shade=0x572921,ivory=0xffefc6,paper=0xfff5d4,buff=0xdbac62,ochre=0xab6a34,
@@ -89,6 +90,22 @@ function gem(x,y,z,rad,t=red){
   ball(gilt,x,y+Math.sign(y)*rad*.24,z,rad*.89,rad*.45,rad*.9,8,4);
   ball(t,x,y+Math.sign(y)*rad*.58,z,rad*.54,rad*.29,rad*.56,8,4)
 }
+// Column-major right-handed transforms. All arrays supplied to the game remain immutable.
+function mat(x,y,z,a=0,b=0,h=0){
+  const u=S(a),v=C(a),p=S(b),q=C(b),l=S(h),m=C(h);
+  return new Float32Array([m*q,l*q,-p,0,m*p*u-l*v,l*p*u+m*v,q*u,0,m*p*v+l*u,l*p*v-m*u,q*v,0,x*.01,y*.01,z*.01,1])
+}
+function chain(A,x,y,z,a,b,h){
+  const B=mat(x,y,z,a,b,h);
+  for(let i=0;i<16;i+=4){
+    const X=B[i],Y=B[i+1],Z=B[i+2];
+    for(let j=0;j<3;j++)B[i+j]=A[j]*X+A[j+4]*Y+A[j+8]*Z+(i===12?A[j+12]:0)
+  }
+  return B
+}
+return {C,S,atan2,acos,hypot,PI,T,ink,hair,lip,skin,brown,sun,shade,ivory,paper,buff,ochre,gold,gilt,brass,blue,navy,teal,red,wine,flame,v,sub,mul,cross,norm,mix,hex,parts,begin,end,vertex,poly,grid,seq,turned,ball,cord,band,gem,mat,chain};
+};
+const {C,S,atan2,acos,hypot,PI,T,ink,hair,lip,skin,brown,sun,shade,ivory,paper,buff,ochre,gold,gilt,brass,blue,navy,teal,red,wine,flame,v,sub,mul,cross,norm,mix,hex,parts,begin,end,vertex,poly,grid,seq,turned,ball,cord,band,gem,mat,chain}=window.portSculptor();
 // Face, hairline, nose and jewellery. The eyes lie on a curved painted panel.
 begin();
 turned(skin,[[-10.1,3.7,4.5,0,2.8],[-8.1,6.2,6.7,0,1.7],[-4.1,8.1,8.6,0,1.3],[.55,8.65,9.5,0,.45],[5.2,8.9,9.75,0,-.23],[9.9,7.3,8.5,0,-1.1],[12.5,2.9,4.9,0,-1.7]],20);
@@ -265,19 +282,6 @@ pennant('headTie',(s,t)=>[-t*7.71+s*(1.58+3.61*t)+1.4*S(6*t),-t*15.63+1.07*s,-17
 pennant('tieFold',(s,t)=>[t*3.94+s*(2.56+1.78*t),-t*13.62+s,-13.4*t+2.96*S(5*t)-s*1.27],flame,red,false);
 pennant('frontPleat',(s,t)=>[1.42+s*(2.7+t*3.91),12.72+4.41*t+1.57*S(t*3.14)+.71*C(s*11),-28.44*t+.86*s],ivory,red,false);
 pennant('beltTie',(s,t)=>[-10.08*t+s*(2.1+2.61*t),-8.68*t+s*1.41+2.34*S(6*t),-24.3*t+1.42*s],blue,navy,true);
-// Column-major right-handed transforms. All arrays supplied to the game remain immutable.
-function mat(x,y,z,a=0,b=0,h=0){
-  const u=S(a),v=C(a),p=S(b),q=C(b),l=S(h),m=C(h);
-  return new Float32Array([m*q,l*q,-p,0,m*p*u-l*v,l*p*u+m*v,q*u,0,m*p*v+l*u,l*p*v-m*u,q*v,0,x*.01,y*.01,z*.01,1])
-}
-function chain(A,x,y,z,a,b,h){
-  const B=mat(x,y,z,a,b,h);
-  for(let i=0;i<16;i+=4){
-    const X=B[i],Y=B[i+1],Z=B[i+2];
-    for(let j=0;j<3;j++)B[i+j]=A[j]*X+A[j+4]*Y+A[j+8]*Z+(i===12?A[j+12]:0)
-  }
-  return B
-}
 window.courierParts=function(phase=0,moving=false,time=0,reach=0){
   const out=[];
   function add(id,matrix){out.push({...parts[id],matrix});return matrix}

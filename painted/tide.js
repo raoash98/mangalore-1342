@@ -2,13 +2,13 @@
 (()=>{
 const $=q=>document.querySelector(q),canvas=$('#port'),book=$('#book'),page=$('#page'),pin=$('#pin'),act=$('#act'),audio=window.folioAudio;
 const sites=[
- {title:'Pepper landing',art:'landing',label:'Weigh pepper',icon:'pepper',name:'Pepper',point:[13.54,10.04,1.94],view:[11.36,9.1,1.19,-.25]},
- {title:'Cloth bazaar',art:'market',label:'Print indigo cloth',icon:'indigo',name:'Indigo cloth',point:[19.52,24.55,2.5],view:[18.56,22,.44,-.125]},
+ {title:'Pepper landing',art:'landing',label:'Weigh pepper',icon:'pepper',name:'Pepper',point:[13.54,10.04,2.11],view:[10.38,8.14,.83,-.251]},
+ {title:'Cloth bazaar',art:'market',label:'Print indigo cloth',icon:'indigo',name:'Indigo cloth',point:[20.52,24.27,2.28],view:[18.62,21.09,.391,-.262]},
  {title:'Garden well',art:'garden',label:'Draw water',icon:'water',name:'Water',point:[24.78,7.41,2.23],view:[23.1,10.2,2.72,-.18]},
- {title:'The boat',label:'Set sail',name:'The boat',icon:'sail',point:[5.9,17.38,.97],view:[9.26,15.65,-1.19,-.316]}
+ {title:'The boat',label:'Set sail',name:'The boat',icon:'sail',point:[5.9,17.38,.97],view:[9.54,15.65,-1.19,-.316]}
 ];
-let stage,walk,ready=false,mode='',dispose,tipTimeout,near=-1,visible=-1,third=false,paused=false;
-const keys=new Set(),start=[10.14,5.02,.015,-.027],p=[start[0],start[1],0],joy=[0,0],j=$('#stick i');
+let stage,walk,town,ready=false,mode='',dispose,tipTimeout,near=-1,visible=-1,third=false,paused=false;
+const keys=new Set(),start=[10.14,5.02,.036,-.062],p=[start[0],start[1],0],joy=[0,0],j=$('#stick i');
 let yaw=start[2],pitch=start[3],heading=yaw,phase=0,time=0,region=-1,drag=null,thumb=null,prev=0,lastStep=0,reach=0,saved=0,dimension='',quality=1,slow=0;
 const saveKey='painted-port-v1';
 try{saved=Number(localStorage.getItem(saveKey))&15}catch{}
@@ -41,21 +41,33 @@ function jump([x,y,a,b]){
 }
 function visit(i){close();jump(sites[i].view);if(i<3&&!packed(i))say(sites[i].label+' · Tap the seal or press E')}
 function atlas(){
- show('atlas','<small class="eyebrow">Mangalore &nbsp; · &nbsp; 1342</small><h2>The painted port</h2><p>'+(won()?'Your cargo has left the harbour. Explore at your leisure.':full()?'The cargo is ready. Meet the boat at the water’s edge.':'Gather pepper, indigo cloth and fresh water for the dhow.')+' Choose a painting to travel there.</p><div class="plates">'+sites.slice(0,3).map((s,i)=>'<button class="plate"><img src="'+s.art+'.webp" alt=""><b>'+s.title+'</b><small>'+(packed(i)?'✓ '+s.name+' packed':s.label)+'</small></button>').join('')+'</div><button class="jump" id="home">Harbour view</button>'+(won()?'<button class="red" id="again">Play again</button>':full()?'<button class="red" id="boat">Go to the boat</button>':''));
+ show('atlas','<small class="eyebrow">Mangalore &nbsp; · &nbsp; 1342</small><h2>The painted port</h2><p>'+(won()?'Your cargo has left the harbour. Explore at your leisure.':full()?'The cargo is ready. Meet the boat at the water’s edge.':'Gather pepper, indigo cloth and fresh water for the dhow.')+' Choose a painting to travel there.</p><div class="plates">'+sites.slice(0,3).map((s,i)=>'<button class="plate"><img src="'+s.art+'.webp" alt=""><b>'+s.title+'</b><small>'+(packed(i)?'✓ '+s.name+' packed':s.label)+'</small></button>').join('')+'</div><button class="jump" id="home">Harbour view</button><button class="jump" id="meet">Meet the boatman</button>'+(won()?'<button class="red" id="again">Play again</button>':full()?'<button class="red" id="boat">Go to the boat</button>':''));
  page.querySelectorAll('.plate').forEach((el,i)=>el.onclick=()=>visit(i));
  $('#home').onclick=()=>{close();jump(start)};
+ $('#meet').onclick=()=>{close();jump(town.findBoatman());speak(2)};
  if($('#boat'))$('#boat').onclick=()=>visit(3);
  if($('#again'))$('#again').onclick=restart;
 }
 function help(){
- show('help','<small class="eyebrow">A short port adventure</small><h2>Before the tide turns</h2><p>Fill the dhow’s hold with pepper, indigo cloth and water. Walk up to a red seal and select it to work there. The illustrated map lets you jump between stops.</p><div class="controls"><span>Walk</span><b>W A S D &nbsp; / &nbsp; stick</b><span>Look around</span><b>Drag &nbsp; / &nbsp; ← →</b><span>Use a seal</span><b>Tap &nbsp; / &nbsp; E</b><span>Map</span><b>M</b><span>Change view</span><b>C</b><span>Hide controls</span><b>F</b></div><p>This is an imagined port in 1342. The paintings, ornaments and voyage are artistic interpretations.</p><p><a href="../?port=2">Visit the original waterfront</a></p><button class="red" id="back">Continue</button>');
+ show('help','<small class="eyebrow">A short port adventure</small><h2>Before the tide turns</h2><p>Fill the dhow’s hold with pepper, indigo cloth and water. Select the merchant or cloth seller to trade, or follow a red seal. The boatman keeps track of the cargo. The illustrated map lets you jump between stops.</p><div class="controls"><span>Walk</span><b>W A S D &nbsp; / &nbsp; stick</b><span>Look around</span><b>Drag &nbsp; / &nbsp; ← →</b><span>Use a seal</span><b>Tap &nbsp; / &nbsp; E</b><span>Map</span><b>M</b><span>Change view</span><b>C</b><span>Hide controls</span><b>F</b></div><p>This is an imagined port in 1342. The paintings, ornaments and voyage are artistic interpretations.</p><p><a href="../?port=2">Visit the original waterfront</a></p><button class="red" id="back">Continue</button>');
  $('#back').onclick=close;
 }
 function restart(){close();store(0);jump(start);say('Gather three supplies for the dhow')}
 function finish(){
  store(15);audio.cue('depart');
  show('end','<small class="eyebrow">Voyage complete</small><h2>Out on the tide</h2><img id="endArt" src="landing.webp" alt="An ivory-sailed dhow at the port"><p>The boat carries your last jar of water out to the dhow. The pepper and cloth are stowed. A sail opens against the red sky.</p><button id="wander" class="jump">Keep exploring</button><button id="again" class="red">Play again</button>');
- $('#wander').onclick=()=>{close();jump([9.26,15.65,-.56,.08])};$('#again').onclick=restart;
+ $('#wander').onclick=()=>{close();jump([9.54,15.65,-.56,.08])};$('#again').onclick=restart;
+}
+function speak(i){
+ if(i===2){
+  town.greet();
+  const goods=sites.slice(0,3).filter((_,k)=>!packed(k)).map(s=>s.name.toLowerCase());
+  const list=goods.length<2?goods[0]:goods.slice(0,-1).join(', ')+' and '+goods.at(-1);
+  return say(won()?'Boatman · “The dhow is on her way.”':full()?'Boatman · “All aboard. Come down to the water.”':'Boatman · “We still need '+list+'.”');
+ }
+ if(i<0)return;
+ if(packed(i))return say(i===0?'Merchant · “The pepper is weighed and sealed.”':'Cloth seller · “Your indigo is ready for the crossing.”');
+ interact(i);
 }
 function interact(i){
  if(won()||mode)return;
@@ -93,12 +105,17 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{release();paused=document.hidden;prev=0});
-canvas.onpointerdown=e=>{if(mode||drag||e.button!==0)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId}};
+canvas.onpointerdown=e=>{if(mode||drag||e.button!==0)return;canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0}};
 canvas.onpointermove=e=>{
  if(e.pointerId!==drag?.id)return;
  let m=e.pointerType==='mouse'?.0042:.0064;
+ drag.travel+=Math.hypot(e.clientX-drag.x,e.clientY-drag.y);
  yaw+=(e.clientX-drag.x)*m;tilt((drag.y-e.clientY)*m);
  drag.x=e.clientX;drag.y=e.clientY;
+};
+canvas.onpointerup=e=>{
+ if(drag?.id!==e.pointerId||drag.travel>7||mode||!ready)return;
+ speak(town.hit(e.clientX/innerWidth,e.clientY/innerHeight));
 };
 canvas.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null};
 const stick=$('#stick');
@@ -128,6 +145,7 @@ function prompt(eye,axes,scale,avatar){
  const dot=k=>dx*axes[k]+dy*axes[k+1]+dz*axes[k+2],z=dot(6);
  const x=.5+dot(0)/(2*z*scale[0]),y=.5-dot(3)/(2*z*scale[1]);
  pin.hidden=(avatar&&near===idx&&Math.abs(x-.5)<.113&&y>.32)||z<.35||x<.053||x>.947||y<.21||y>.83;
+ if(!pin.hidden&&town.hit(x,y-.02)>=0)pin.hidden=true;
  if(!pin.hidden){
   if(visible!==idx){visible=idx;pin.innerHTML=svg(sites[idx].icon);pin.title=sites[idx].label;pin.setAttribute('aria-label',pin.title)}
   pin.style.left=(x*100)+'%';pin.style.top=(y*100)+'%';
@@ -150,7 +168,7 @@ function frame(now){
  const across=key('d')-key('a')+joy[0];
  const step=dt*(keys.has('shift')?4.25:2.46)/Math.max(1,Math.hypot(forward,across));
  const dx=step*(Math.sin(yaw)*forward+Math.cos(yaw)*across),dy=step*(Math.cos(yaw)*forward-Math.sin(yaw)*across);
- const dist=walk.move(p,dx,dy);
+ const dist=town.move(p,dx,dy);town.update(dt,p);
  p[2]+=(stage.ground(p[0],p[1],walk.floor(p[0],p[1]))-p[2])*(1-Math.exp(-dt*36));
  if(dist>.0001){
   phase+=dist*5.4165;const dif=Math.atan2(dx,dy)-heading;
@@ -170,7 +188,8 @@ function frame(now){
  if(!avatar)offset=0;
  const z=p[2]+(avatar?1.06:1.645)+(dist&&!avatar?.023*Math.sin(phase*2):0);
  const eye=[p[0]-axes[6]*offset,p[1]-axes[7]*offset,z-axes[8]*offset];
- stage.draw(eye,axes,scale,time,avatar?{pos:p,yaw:heading,phase,reach,moving:dist>0}:null);
+ town.project(eye,axes,scale);
+ stage.draw(eye,axes,scale,time,avatar?{role:'Courier',pos:p,yaw:heading,phase,reach,moving:dist>0}:null,town.cast);
  prompt(eye,axes,scale,avatar);
  if(time>9)$('#tips').style.opacity=0;
  requestAnimationFrame(frame);
@@ -196,7 +215,7 @@ async function open(){
  const files=Promise.all([check('port.json').then(r=>r.json()),data(),Promise.all(['sky.webp','../sand.jpg','../grain.png'].map(image))]);
  stage=Harbour(canvas,gl);progress.value+=8;
  const [meta,raw,imgs]=await files;
- stage.mount(meta,raw,imgs);walk=makeWalk(meta.bank);jump(start);ledger();
+ stage.mount(meta,raw,imgs);walk=makeWalk(meta.bank);town=livingPort(walk,stage);jump(start);ledger();
  progress.value=100;ready=true;
  for(const src of ['market.webp','garden.webp']){const im=new Image();im.src=src;im.decode().catch(()=>{})}
  frame(performance.now());

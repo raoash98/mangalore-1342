@@ -148,31 +148,68 @@ function Harbour(canvas,gl) {
    attach(m,v,ix,items);
   });
  }
- function figure(h,clock){
-  const parts=courierParts(h.phase,h.moving,clock,h.reach),a=Math.cos(h.yaw),b=Math.sin(h.yaw);
-  gl.uniform3f(world.l.low,0,0,0);gl.uniform3f(world.l.extent,1,1,1);
-  gl.uniform1i(world.l.action,0);
-  for(const part of parts){
-   let entry=pieces.get(part.id);
+ // Prepare the pose once. Both the light and eye passes draw those same matrices.
+ const shade=program(shadeVS,shadeFS);
+ const side=512, atlas=gl.createTexture(),shadowFB=gl.createFramebuffer();
+ gl.bindTexture(t,atlas);
+ gl.texImage2D(t,0,gl.DEPTH_COMPONENT24,side*2,side*2,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+ for(const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(t,f,gl.LINEAR);
+ for(const f of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,f,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+ gl.texParameteri(t,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB);
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,t,atlas,0);
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Could not prepare character lighting.');
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(t,null);
+ const origins=new Float32Array(12);
+ function pose(body,clock){
+  const a=Math.cos(body.yaw),b=Math.sin(body.yaw);
+  const parts=body.pose?body.pose(clock):courierParts(body.phase,body.moving,clock,body.reach);
+  return parts.map(part=>{
+   const key=body.role+':'+part.id;
+   let entry=pieces.get(key);
    if(!entry){
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
     [part.positions,part.colours,part.normals].forEach((data,k)=>{
-     const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
      gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,0,0);
     });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,part.indices,gl.STATIC_DRAW);
-    pieces.set(part.id,entry={vao,mat:new Float32Array(16)});
+    pieces.set(key,entry={vao,mat:new Float32Array(16),count:part.indices.length});
    }
    const m=part.matrix,x=entry.mat;x.set(m);
-   for(let i=0;i<16;i+=4){x[i]=m[i]*a+m[i+1]*b;x[i+1]=-m[i]*b+m[i+1]*a;}
-   for(let i=0;i<3;i++)x[12+i]+=h.pos[i];
-   gl.bindVertexArray(entry.vao);gl.vertexAttrib1f(3,15);gl.uniformMatrix4fv(world.l.transform,false,x);
-   gl.drawElements(gl.TRIANGLES,part.indices.length,gl.UNSIGNED_INT,0);
-  }
-  gl.bindVertexArray(null);
+   for(let i=0;i<16;i+=4){x[i]=m[i]*a+m[i+1]*b;x[i+1]=-m[i]*b+m[i+1]*a}
+   for(let i=0;i<3;i++)x[12+i]+=body.pos[i];
+   return entry;
+  });
  }
+ function drawParts(program,parts){
+  for(const part of parts){
+   gl.bindVertexArray(part.vao);gl.uniformMatrix4fv(program.l.transform,false,part.mat);
+   gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_INT,0);
+  }
+ }
+ function cast(eye,axes,scale,clock,town,h){
+  const draws=[];origins.fill(-800);
+  gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB);
+  gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(shade.id);
+  const subjects=h?[...town,h]:town;
+  for(let i=0;i<subjects.length;i++){
+   const body=subjects[i],p=body.pos;
+   if(!inFrame(eye,axes,scale,{center:[p[0],p[1],p[2]+.84],r:1.95}))continue;
+   const parts=pose(body,clock);
+   origins.set(p,3*i);gl.uniform3fv(shade.l.origin,p);
+   gl.viewport((i%2)*side,(i>>1)*side,side,side);drawParts(shade,parts);
+   draws.push(parts);
+  }
+  gl.viewport(0,0,frame.w,frame.h);gl.bindVertexArray(null);
+  return draws;
+ }
+
  const screen=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
- function draw(eye,axes,scale,clock,h){
+ function draw(eye,axes,scale,clock,h,town=[]){
+  const draws=cast(eye,axes,scale,clock,town,h);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.disable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
   sceneProgram(sky,eye,axes,scale,clock);bind(sky,'vault',textures.sky,0);screen();
@@ -180,7 +217,12 @@ function Harbour(canvas,gl) {
   sceneProgram(world,eye,axes,scale,clock);
   bind(world,'sand',textures.sand,0);bind(world,'grain',textures.grain,1);
   gl.uniform3fv(world.l.hero,h?h.pos:[-800,-800,0]);
-  drawScene(world,eye,axes,scale,false,false);if(h)figure(h,clock);
+  gl.uniform3fv(world.l['figures[0]'],origins);bind(world,'silhouettes',atlas,3);
+  drawScene(world,eye,axes,scale,false,false);
+  gl.uniform3f(world.l.low,0,0,0);gl.uniform3f(world.l.extent,1,1,1);
+  gl.uniform1i(world.l.action,0);gl.vertexAttrib1f(3,15);
+  for(const list of draws)drawParts(world,list);
+  gl.bindVertexArray(null);
   sceneProgram(sea,eye,axes,scale,clock);screen();
   gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.useProgram(finish.id);

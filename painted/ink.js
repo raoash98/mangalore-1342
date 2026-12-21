@@ -110,13 +110,48 @@ void main(){
  frag=vec4(c,1.);gl_FragDepth=1.0001-.0425/t;
 }
 `;
-const worldFS=shaderHeader+optics+`
+// Parallel light from above the water. Each animated figure gets a square
+// in the depth texture with a local origin, so the penumbra stays fine at walking distance.
+const actorLight=`
+const vec2 slope=vec2(.74,.39);
+vec3 projection(vec3 rel){
+ return vec3((rel.xy+slope*(rel.z-.87))/1.49,(.86-rel.z)/1.6);
+}
+`;
+const shadeVS=shaderHeader+actorLight+`
+layout(location=0) in vec3 xyz;
+uniform mat4 transform;
+uniform vec3 origin;
+void main(){
+ gl_Position=vec4(projection((transform*vec4(xyz,1.)).xyz-origin),1.);
+}
+`;
+const shadeFS=shaderHeader+`void main(){}`;
+const worldFS=shaderHeader+optics+actorLight+`
 in vec3 wp;
 in vec3 paint;
 in vec3 nn;
 flat in int matID;
 uniform sampler2D sand, grain;
 uniform vec3 hero;
+uniform vec3 figures[4];
+uniform highp sampler2DShadow silhouettes;
+float castShade(vec3 point,float bias) {
+ float density=0.;
+ for(int i=0;i<4;i++){
+  vec3 rel=point-figures[i];
+  if(max(abs(rel.x),abs(rel.y))>2.21 || rel.z>2.1)continue;
+  vec3 coord=projection(rel);
+  if(max(abs(coord.x),abs(coord.y))>.988)continue;
+  vec2 q=(vec2(float(i%2),float(i/2))+.5+coord.xy*.5)*.5;
+  float z=coord.z*.5+.5-bias;
+  vec2 d=vec2(.00083,.00037);
+  float visibility=texture(silhouettes,vec3(q+d,z))+texture(silhouettes,vec3(q-d,z))
+    +texture(silhouettes,vec3(q+vec2(d.y,-d.x),z))+texture(silhouettes,vec3(q+vec2(-d.y,d.x),z));
+  density=max(density,1.-.25*visibility);
+ }
+ return density;
+}
 out vec4 frag;
 const vec3 ink=vec3(.153,.065,.068), cream=vec3(.985,.854,.605),gold=vec3(1.,.721,.229),red=vec3(.797,.16,.073);
 float stripe(float v,float w){
@@ -149,8 +184,9 @@ void main(){
   c=mix(c,vec3(.977,.629,.441),smoothstep(.4,.57,e));
   c+=stain*.051+speck.g*.038;
   c=mix(c,vec3(.63,.275,.15),1.-smoothstep(.01,.36,wp.z));
-  float r=length((wp.xy-hero.xy)*vec2(2.7,2.1));
-  c*=.64+.36*smoothstep(.79,1.1,r);
+  float r=8.;
+  for(int i=0;i<4;i++)r=min(r,length((wp.xy-figures[i].xy)*vec2(2.85,3.18)));
+  c*=.75+.25*smoothstep(.09,1.47,r);
   s=1.;
  }else if(m==2){
   c=mix(vec3(.254,.099,.036),vec3(.958,.666,.277),k);
@@ -207,11 +243,28 @@ void main(){
  }else if(m==13){
   c=mix(vec3(.247,.257,.338),vec3(.714,.441,.23),.4+.38*sin(uv.x*7.));
  }else if(m==15){
-  c=paint;s=.9+.1*s;
+  // Three pigment values sit over the rounded form. The brightest stripe
+  // follows the rim of the silhouette as it turns, like the edge of a gold leaf.
+  vec3 V=normalize(eye-wp),L=normalize(vec3(-slope,1.));
+  if(dot(n,V)<0.) n=-n;
+  float incidence=dot(n,L);
+  float shade=castShade(wp,.0028+.002*(1.-abs(incidence)));
+  float direct=(1.-shade)*smoothstep(-.18,.08,incidence);
+  float bright=(1.-shade)*smoothstep(.45,.66,incidence);
+  float ambient=.77+.072*n.z+.057*dot(n,normalize(vec3(.4,-1.,.12)));
+  float rim=smoothstep(.68,.96,1.-max(0.,dot(n,V)))*smoothstep(-.2,.64,incidence);
+  float glint=pow(max(0.,dot(n,normalize(V+L))),20.)*(1.-shade);
+  float metal=smoothstep(.66,.95,paint.r)*smoothstep(.43,.72,paint.g)*(1.-smoothstep(.32,.67,paint.b));
+  c=paint*vec3(.97,.95,1.03)*ambient;
+  c+=paint*vec3(1.,.93,.8)*(.207*direct+.116*bright+.115*max(0.,incidence)*(1.-shade));
+  c+=vec3(1.,.71,.31)*(rim*.16+glint*(.044+.36*metal));
+  c+=vec3(.075,.027,.01)*max(0.,-n.z);
+  s=1.;
  }else{
   c=mix(c,paint,.21);
  }
  c*=s+speck.g*.066+speck.r*.04+stain*.067;
+ if(m!=15&&wp.z<2.85&&m!=6&&m!=12)c*=mix(vec3(1.),vec3(.665,.604,.7),castShade(wp,.0016));
  c=mix(c,vec3(.641,.442,.269),.28*smoothstep(28.,132.,d));
  frag=vec4(c,1.);
 }
