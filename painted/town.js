@@ -7,15 +7,24 @@ function livingPort(walk,stage){
  const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
  const cast=[];
  function resident(role,x,y,yaw,radius,pose){
-  const actor={role,pos:[x,y,height(x,y)],yaw,radius,attention:0,look:0,focus:0,
+  const actor={role,pos:[x,y,height(x,y)],yaw,radius,attention:0,look:0,pitch:0,focus:0,noticed:false,seed:cast.length*2.47,
    pose(time){
     const parts=pose(time,this);
-    if(this.look!==0){
+    // Rotate the head, eyelids and ornaments about the same neck pivot.
+    // Multiple pieces can intentionally share a bind matrix.
+    const m0=parts.find(part=>/^(head|jasmine|face)$/.test(part.id))?.matrix;
+    if(m0){
+     const a=cos(this.look),b=sin(this.look),c=cos(this.pitch),d=sin(this.pitch);
+     const pivot=[m0[12],m0[13],m0[14]-.073];
      for(const part of parts){
-      if(!/^(head|jasmine|face|curls|ribbons|turban)$/.test(part.id))continue;
-      const m=part.matrix,a=cos(this.look),b=sin(this.look);
-      for(let i=0;i<12;i+=4){
-       const X=m[i],Y=m[i+1];m[i]=X*a+Y*b;m[i+1]=-X*b+Y*a;
+      if(!/^(head|jasmine|face|eyes|sellerEyes|curls|ribbons|turban|lids|eyelids|beard)$/.test(part.id))continue;
+      const m=part.matrix=new Float32Array(part.matrix);
+      for(let i=0;i<=12;i+=4){
+       const origin=i===12;
+       const X=m[i]-(origin?pivot[0]:0),Y=m[i+1]-(origin?pivot[1]:0),Z=m[i+2]-(origin?pivot[2]:0);
+       m[i]=X*a+(Y*c-Z*d)*b+(origin?pivot[0]:0);
+       m[i+1]=-X*b+(Y*c-Z*d)*a+(origin?pivot[1]:0);
+       m[i+2]=Y*d+Z*c+(origin?pivot[2]:0);
       }
      }
     }
@@ -27,21 +36,24 @@ function livingPort(walk,stage){
  resident('Cloth seller',19.62,23.56,-2.57,.7,(t,a)=>sellerParts(t,a.attention));
  const boat=resident('Boatman',8.52,10.42,PI-.09,.58,(t,a)=>boatmanParts(a.step,a.walking,t,a.attention));
  boat.step=0;boat.walking=true;
- let direction=-1,rest=0,stop=0;
+ let direction=-1,rest=0,stop=0,clock=0;
  const lo=8.58,hi=16.72;
  const path=y=>8.6+.21*cos((y-8.58)*.78);
  function update(dt,player){
+  clock+=dt;
   const a=boat.pos;
   const approach=distance(player,a);
   rest=max(0,rest-dt);stop=max(0,stop-dt);
-  let y=a[1]+direction*1.01*dt;
+  const remaining=direction>0?hi-a[1]:a[1]-lo;
+  const speed=(1.08+.07*sin(clock*1.38))*(.28+.72*clamp(remaining/.58,0,1));
+  let y=a[1]+direction*speed*dt;
   const end=y<lo||y>hi;
   y=clamp(y,lo,hi);const x=path(y);
   let aim=atan2(-.21*.78*sin(.78*(y-8.58))*direction,direction);
   if(stop>0)aim=atan2(player[0]-a[0],player[1]-a[1]);
   else if(rest>1.26)aim=-1.53;
   const delta=turn(boat.yaw,aim);
-  boat.yaw+=clamp(delta,-dt*2.8,dt*2.8);
+  boat.yaw+=clamp(delta*(1-exp(-6.2*dt)),-dt*2.7,dt*2.7);
   const obstructed=distance(player,[x,y])<.92&&distance(player,[x,y])<approach;
   const moving=stop===0&&!obstructed&&rest===0&&abs(delta)<.17;
   if(moving){
@@ -55,8 +67,23 @@ function livingPort(walk,stage){
    const rel=turn(actor.yaw,atan2(player[0]-actor.pos[0],player[1]-actor.pos[1]));
    const separation=distance(actor.pos,player);
    const interest=clamp((4.1-separation)/1.7,0,1)*clamp((1.9-abs(rel))/.47,0,1);
-   actor.attention+=(interest-actor.attention)*(1-exp(-3.8*dt));
-   actor.look+=(actor.attention*clamp(rel,-.61,.61)-actor.look)*(1-exp(-6*dt));
+   // Acknowledge the visitor, then alternate between the visitor and the work.
+   if(interest>.19&&!actor.noticed){actor.noticed=true;actor.focus=0}
+   if(interest<.04)actor.noticed=false;
+   if(actor.noticed)actor.focus+=dt;
+   const t=actor.focus,shift=actor.seed;
+   const interval=6.36+.62*sin(shift+clock*.184);
+   const f=t<3.5?t:(t-3.5)%interval+3.5;
+   const glance=t<3.5?1-clamp((t-1.88)/.71,0,1):
+       clamp((f-4.1)/.65,0,1)*(1-clamp((f-5.72)/.61,0,1));
+   const active=actor===boat?stop>0?.98:.42:glance;
+   const gaze=interest*active;
+   actor.attention+=(gaze-actor.attention)*(1-exp(-4*dt));
+   const inclination=atan2(player[2]+1.606-actor.pos[2]-1.536,max(.8,separation));
+   const greeting=t<1.21?-.108*sin(PI*clamp((t-.39)/.65,0,1))**2:0;
+   const nod=greeting+.018*sin(clock*1.9+shift)+.011*cos(clock*2.9+shift);
+   actor.pitch+=(actor.attention*(clamp(inclination,-.21,.2)+nod)-actor.pitch)*(1-exp(-9*dt));
+   actor.look+=(actor.attention*clamp(rel,-.65,.65)-actor.look)*(1-exp(-5.2*dt));
   }
  }
  // Project a step onto the tangent of the personal space circle if it would overlap.

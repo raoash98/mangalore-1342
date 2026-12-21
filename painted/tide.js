@@ -2,8 +2,8 @@
 (()=>{
 const $=q=>document.querySelector(q),canvas=$('#port'),book=$('#book'),page=$('#page'),pin=$('#pin'),act=$('#act'),audio=window.folioAudio;
 const sites=[
- {title:'Pepper landing',art:'landing',label:'Weigh pepper',icon:'pepper',name:'Pepper',point:[13.54,10.04,2.11],view:[10.38,8.14,.83,-.251]},
- {title:'Cloth bazaar',art:'market',label:'Print indigo cloth',icon:'indigo',name:'Indigo cloth',point:[20.52,24.27,2.28],view:[18.62,21.09,.391,-.262]},
+ {title:'Pepper landing',art:'landing',label:'Weigh pepper',icon:'pepper',name:'Pepper',point:[13.54,10.04,2.11],view:[10.66,8.4,.802,-.182]},
+ {title:'Cloth bazaar',art:'market',label:'Print indigo cloth',icon:'indigo',name:'Indigo cloth',point:[20.52,24.27,2.28],view:[18.78,21.39,.382,-.253]},
  {title:'Garden well',art:'garden',label:'Draw water',icon:'water',name:'Water',point:[24.78,7.41,2.23],view:[23.1,10.2,2.72,-.18]},
  {title:'The boat',label:'Set sail',name:'The boat',icon:'sail',point:[5.9,17.38,.97],view:[9.54,15.65,-1.19,-.316]}
 ];

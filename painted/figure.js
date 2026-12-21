@@ -103,48 +103,125 @@ function chain(A,x,y,z,a,b,h){
   }
   return B
 }
-return {C,S,atan2,acos,hypot,PI,T,ink,hair,lip,skin,brown,sun,shade,ivory,paper,buff,ochre,gold,gilt,brass,blue,navy,teal,red,wine,flame,v,sub,mul,cross,norm,mix,hex,parts,begin,end,vertex,poly,grid,seq,turned,ball,cord,band,gem,mat,chain};
-};
-const {C,S,atan2,acos,hypot,PI,T,ink,hair,lip,skin,brown,sun,shade,ivory,paper,buff,ochre,gold,gilt,brass,blue,navy,teal,red,wine,flame,v,sub,mul,cross,norm,mix,hex,parts,begin,end,vertex,poly,grid,seq,turned,ball,cord,band,gem,mat,chain}=window.portSculptor();
-// Face, hairline, nose and jewellery. The eyes lie on a curved painted panel.
-begin();
-turned(skin,[[-10.1,3.7,4.5,0,2.8],[-8.1,6.2,6.7,0,1.7],[-4.1,8.1,8.6,0,1.3],[.55,8.65,9.5,0,.45],[5.2,8.9,9.75,0,-.23],[9.9,7.3,8.5,0,-1.1],[12.5,2.9,4.9,0,-1.7]],20);
-ball(hair,0,-4.3,1.69,9.03,6.89,10.31,14,8);
-ball(hair,0,-9.7,-2.6,5,4.28,5.58,10,6);
-for(let d of [-1,1]){
-  // Black rim, ivory sclera, black iris, catchlight
-  function panel(t,size,offset){
-    const a=seq(10,i=>{
-      const ang=T*i/10,w=size*3.28*C(ang),h=size*1.71*S(ang);
-      const x=4.34+w;
-      return [d*x,.42+9.54*Math.sqrt(1-(x/8.8)**2)+offset,1.1+h+.067*w]
-    });
-    for(let k=0;k<10;k++){
-      const f=[[d*4.34,8.82+offset,1.11],a[k],a[(k+1)%10]];
-      poly(d===-1?f:f.reverse(),t)
+// The cheeks, brow, nasal bridge and jaw share one continuous skin surface.
+// A second sculpt has a wider nose, narrower jaw and a softer, younger mouth.
+function makeFace(boat){
+  const tan=boat?0x92452a:skin,deep=boat?0x723224:brown,glow=boat?0xb55d38:sun;
+  const shape=[
+    [-10.8,1.66,7.25,4.16],[-10.34,2.93,8.62,2.6],[-9.64,4.11,9.05,.8],
+    [-8.75,5.28,9.01,-1.54],[-7.88,boat?5.87:6.24,8.83,-3.77],
+    [-6.85,boat?6.31:6.77,9.16,-5.71],[-5.98,boat?6.5:6.96,9.47,-7.47],
+    [-5,boat?6.74:7.08,9.55,-8.52],[-4,7.18,9.54,-9.15],[-3.61,7.25,9.51,-9.37],
+    [-3.24,7.35,9.54,-9.49],[-2.88,7.48,9.55,-9.62],[-2.68,7.51,9.56,-9.69],[-2.46,7.54,9.56,-9.75],[-2.24,7.59,9.55,-9.82],
+    [-1.88,7.68,9.52,-9.9],[-1.03,7.82,9.48,-10.1],[-.35,7.87,9.38,-10.22],
+    [.49,7.85,9.15,-10.35],[1.15,7.82,9.12,-10.4],[1.94,7.8,9.45,-10.4],
+    [2.67,7.89,9.68,-10.38],[3.48,8.01,9.6,-10.28],[4.57,8.12,9.47,-10.02],
+    [7.93,8.13,8.89,-9.54],[10.8,6.33,6.33,-7.9],[12.41,3.17,2.57,-4.37]
+  ];
+  const bell=(x,w)=>Math.exp(-(x*x)/(w*w));
+  function skinY(x,z,section){
+    if(!section){
+      const i=Math.max(1,shape.findIndex(row=>row[0]>=z));
+      const a=shape[i-1],b=shape[i];section=a.map((x,k)=>x+(b[k]-x)*(z-a[0])/(b[0]-a[0]));
     }
+    const [,width,front,back]=section,u=Math.abs(x),h=Math.max(0,1-(x/width)**2);
+    const bridge=bell(x,boat?1.19:1.07)*(1.1*bell(z+.75,2.38)+(boat?1.69:1.97)*bell(z+2.51,1.06));
+    const wing=.99*bell(u-1.27,.63)*bell(z+3,.68);
+    const cheek=.62*bell(u-4.13,2.26)*bell(z+1.48,1.56);
+    const brow=.46*bell(u-3.36,2.64)*bell(z-2.48,1.01)-.31*bell(u-3.17,1.98)*bell(z-.89,1.02);
+    return (front+back)/2+(front-back)/2*h**.354+bridge+wing+cheek+brow
   }
-  panel(hair,1.105,.12);panel(paper,.847,.39);
-  ball(hair,d*4.4,9.13,1.11,1.23,.669,1.43,10,6);
-  ball(ivory,d*4.17,9.76,1.67,.296,.24,.317,6,4);
-  cord(hair,[[d*1.1,9.72,3.77],[d*3.2,9.42,4.43],[d*5.34,8.34,4.51],[d*7.47,5.99,3.84]],[.32,.59,.55,.171]);
-  cord(ink,[[d*7,6.84,1.78],[d*8.08,4.68,2.42]],[.43,.09]);
-  ball(skin,8.39*d,-.3,-1.44,2.05,1.26,3.57,9,6);
-  ball(brown,8.94*d,.42,-1,1.07,.69,2.15,8,5);
-  ball(gold,9.17*d,.67,-3.52,1.61,1.59,1.56,8,5);
-  ball(red,9.9*d,1.69,-3.48,.76,.78,.76,7,4);
-  cord(gold,seq(15,i=>[d*(9.65+1.12*C(i*T/15)),2.11*C(i*T/15),-6.16+2.84*S(i*T/15)]),.43,5,true);
-  ball(gilt,9.65*d,0,-9.05,.9,.86,1.04,8,4)
+  const paint=(x,z,offset=0)=>[x,skinY(x,z)+offset,z];
+  begin();
+  grid((i,j)=>{
+    const x=shape[j][1]*C(i*T/64),z=shape[j][0];
+    if(i>32)return tan;
+    const shade=.46*bell(Math.abs(x)-3.16,2.13)*bell(z-1.36,.81)
+      +.65*bell(x,2.29)*bell(z+3.42,.42)+.32*bell(x,2.6)*bell(z+7.6,.62);
+    const light=.35*bell(Math.abs(x)-4.29,1.63)*bell(z+1.35,1.11)+.37*bell(x,.83)*bell(z+1,2.74);
+    return mix(mix(hex(tan),hex(deep),shade),hex(glow),light)
+  },shape.map(row=>seq(64,i=>{
+    const a=i*T/64,[z,r,f,b]=row,x=r*C(a);
+    return [x,i<=32?skinY(x,z,row):(f+b)/2+(f-b)/2*S(a),z]
+  })));
+  ball(tan,0,5.64,-10.14,2.57,2.47,.81,12,5);
+  // Cropped hair at the temple falls to the nape behind the ears.
+  grid(hair,seq(7,j=>seq(30,i=>{
+    const a=T*i/30,f=j/6,q=Math.max(0,S(a));
+    const bottom=-6.29+3.81*C(a)**2+9.28*Math.min(1,2.52*q)+.47*S(9*a);
+    const tuck=1-.22*Math.max(0,1-5.3*f);
+    return [tuck*(8.23+.31*S(f*PI))*C(a),-1.1+tuck*(9.73+.42*S(f*PI))*S(a),bottom+(9-bottom)*f]
+  })));
+  for(const d of [-1,1]){
+    const ear=boat?7.91:8.11;
+    cord(hair,[[7.54*d,2.33,-.86],[7.68*d,2.38,1.07],[7.86*d,2.66,3.44],[7.18*d,3.51,6.33]],[.13,.49,.74,1.14],8);
+    for(let i=0;i<5;i++)ball(hair,d*(7.26-.81*i),-1.71-i*1.53,-2.14-.57*i,1.18,1.57,1.69+.27*S(i),7,4);
+    ball(tan,ear*d,-.13,-.67,1.36,1.19,3.02,11,7);
+    ball(deep,(ear+.56)*d,.46,-.52,.66,.79,1.81,9,6);
+    cord(tan,seq(13,i=>{const a=-1.29+i*.386;return [d*(ear+.35+.72*C(a)),.79+.2*C(a),-.56+2.01*S(a)]}),.244);
+    ball(gold,ear*d,.32,-3.27,.72,.68,.76,8,5);
+    if(!boat) ball(red,ear*d,.94,-3.22,.42,.34,.41,7,4);
+    const loop=boat?1.63:2.13;
+    cord(gold,seq(21,i=>[d*(ear+.28+.84*C(i*T/21)),loop*.65*C(i*T/21),-3.44-loop+loop*S(i*T/21)]),boat?.208:.288,6,true);
+    if(!boat)ball(gilt,(ear+.28)*d,0,-7.69,.65,.64,.79,8,4);
+    // Tapered brow and a shallow crease over the upper lid.
+    const brow=seq(12,i=>{
+      const u=i/11;
+      return paint(d*(1.26+4.65*u),2.18+.61*S(PI*u)-(boat?.32:.51)*u**3+.12*d*u,.094)
+    });
+    cord(hair,brow,[.13,.24,.28,.299,.31,.28,.24,.213,.17,.13,.09,.031],6);
+    cord(deep,seq(10,i=>{const u=i/9;return paint(d*(1.74+3.17*u),1.16+.61*S(PI*u)+.077*u,.087)}),.064);
+    cord(shade,seq(7,i=>{const u=i/6;return paint(d*(.58+.94*u),-3.27+.15*S(PI*u),.074)}),[.032,.084,.117,.124,.107,.068,.031]);
+    cord(hair,seq(14,i=>{
+      const u=i/13,x=d*(.15+(boat?2.58:3.34)*u);
+      return paint(x,-4.48-.63*S(u*1.57)+.43*u**5,.21)
+    }),seq(14,i=>{const t=i/13;return (boat?.19:.34)*(.45+S(PI*t))*(1-t**3)+.04}),7)
+  }
+  // Bow of the lip, a slightly uneven smile, and the warm lower lip.
+  const mouth=(u,d)=>paint(2.43*u,-5.87+.34*u*u+.113*u+d*(1-u*u),.09+.27*(1-u*u)*(1-Math.abs(d)));
+  grid((i,j)=>[deep,boat?0xa2503d:0xb55540,0x63261f,0x84372c,deep][j],[-.54,-.29,.01,.22,.42].map(w=>seq(23,i=>mouth(1-i/11,w))),false);
+  cord(0x51251f,seq(19,i=>mouth(i/9-1,.005)),.066);
+  if(!boat)ball(red,...paint(0,3.66,.039),.33,.18,.78,9,5);
+  end('face');
+  begin();
+  for(const d of [-1,1]){
+    const centre=boat?3.27:3.19;
+    function eye(u,q,off=0){
+      const x=d*(centre+1.47*u),z=.85+.09*u+q;
+      return paint(x,z,.125+.23*(1-u*u)+off)
+    }
+    const lid=(u,top)=>(top?.526:-.391)*(1-u*u)*(1-.131*u);
+    grid(0xdac4a4,seq(5,j=>seq(23,i=>{
+      const u=d*(1-i/11);
+      return eye(u,lid(u,false)+(lid(u,true)-lid(u,false))*j/4)
+    })),false);
+    // Iris is clipped by both lid edges.
+    grid((i,j)=>i===0||i===14||j===0?ink:j<3?0x512a1c:hair,seq(7,j=>seq(15,i=>{
+      const a=d*(1-i/7),u=.447*a-.037,h=.66*Math.sqrt(1-a*a);
+      const z0=Math.max(lid(u,false),.059-h),z1=Math.min(lid(u,true),.059+h);
+      return eye(u,z0+(z1-z0)*j/6,.042)
+    })),false);
+    ball(ivory,...eye(-.12*d,.19,.089),.093,.049,.093,7,4);
+    for(const top of [false,true])cord(top?ink:shade,seq(17,i=>{
+      const u=i/8-1;return eye(u,lid(u,top),.068)
+    }),seq(17,i=>(top?.129:.068)*(.32+.68*S(PI*i/16))));
+  }
+  end('eyes')
 }
-turned(sun,[[-3.65,1.51,1.4,0,9.94],[-2.69,1.43,2.661,0,10.97],[-1.89,1.24,2.28,0,10.39],[2.87,.74,.651,0,9.48]],8);
-for(let d of [-1,1]){
-  ball(brown,1.21*d,10.79,-3.22,.788,.75,.42,7,4);
-  cord(hair,[[0,9.93,-4.4],[d*1.82,9.47,-4.7],[d*3.57,8.74,-5.01],[d*4.53,7.78,-4.56],[d*4.84,7.55,-3.93]],[.49,.81,.69,.4,.12],6)
+function blink(neck,t,boat=false){
+  const elapsed=t+(boat?2.73:0)+.39*S(t*.84);
+  const dist=Math.abs(elapsed%(boat?4.73:3.93)-2.15);
+  const close=Math.max(0,1-dist/.119)**.68,m=new Float32Array(neck);
+  for(let j=0;j<3;j++){
+    m[12+j]+=.0058*close*m[8+j];
+    m[8+j]*=1-.92*close
+  }
+  return m
 }
-ball(lip,0,8.93,-5.88,2.15,.8,.66,10,5);
-cord(shade,[[-1.76,9.45,-5.76],[0,9.81,-5.69],[1.76,9.45,-5.76]],.18);
-ball(red,0,9.64,4.7,.685,.373,1.29);
-end('face');
+return {C,S,atan2,acos,hypot,PI,T,ink,hair,lip,skin,brown,sun,shade,ivory,paper,buff,ochre,gold,gilt,brass,blue,navy,teal,red,wine,flame,v,sub,mul,cross,norm,mix,hex,parts,begin,end,vertex,poly,grid,seq,turned,ball,cord,band,gem,mat,chain,makeFace,blink};
+};
+const {C,S,atan2,acos,hypot,PI,T,ink,hair,lip,skin,brown,sun,shade,ivory,paper,buff,ochre,gold,gilt,brass,blue,navy,teal,red,wine,flame,v,sub,mul,cross,norm,mix,hex,parts,begin,end,vertex,poly,grid,seq,turned,ball,cord,band,gem,mat,chain,makeFace,blink}=window.portSculptor();
+makeFace(false);
 // The turban cloth crosses its own folds, with a madder strip and an indigo stone
 begin();
 turned(ivory,[[4.72,9.63,10.38,0,-.35],[8,11.54,12.42,0,-.55],[12.04,11.98,12.67,0,-.59],[15.92,10.26,11.44,0,-.5],[18.64,6.35,7.12],[19.18,2.58,3.18]],20);
@@ -254,8 +331,8 @@ for(const d of [-1,1]){
   ball(skin,0,.29,-27.18,2.83,3.74,5.02,10,6);
   for(let j=0;j<4;j++){
     const f=(j-1.5)*1.49;
-    cord(skin,[[.03,f,-28.72],[0,f,-31.21],[-.92*d,f,-33.22+.54*Math.abs(f)],[-1.41*d,f,-34.27+.596*Math.abs(f)]],[1.14,1.07,.932,.646],6);
-    ball(skin,-1.44*d,f,-34.27+.596*Math.abs(f),.739,.711,.78,6,4)
+    cord(skin,[[.03,f,-28.72],[0,f,-31.21],[-.92*d,f,-33.22+.54*Math.abs(f)],[-2.17*d,f,-33.94+.596*Math.abs(f)]],[1.14,1.07,.932,.646],6);
+    ball(skin,-2.19*d,f,-33.94+.596*Math.abs(f),.739,.711,.78,6,4)
   }
   ball(skin,-1.87*d,2.79,-27.22,1.33,1.39,3.32,7,5);
   end('fore'+side)
@@ -289,9 +366,9 @@ window.courierParts=function(phase=0,moving=false,time=0,reach=0){
         stride=w*C(q),weight=w*S(q),wind=S(time*3.47)+.62*w*S(2*q-.51),breath=S(2.37*time),
         H=87+w*(-1.77-2.75*C(2*q-.65))-2.49*r,dx=2.26*weight,
         hips=add('belt',mat(dx,0,H,0,.034*weight,.076*stride)),
-        chest=add('body',mat(dx,0,H+.29*breath,-.071*w-.141*r-.008*breath,.026*weight,-.099*stride-.079*r)),
+        chest=add('body',mat(dx,0,H+.29*breath,-.071*w-.141*r-.008*breath,.026*weight+(1-w)*(.031+.014*S(time*1.89)),-.099*stride-.079*r)),
         neck=chain(chest,0,1.91,67.04,.023*w+.068*r+.011*S(time*1.83),-.012*weight,.047*stride+.055*S(1.88*time));
-  add('face',neck);add('turban',neck);
+  add('face',neck);add('eyes',blink(neck,time));add('turban',neck);
   add('headTie',chain(neck,-5.51,-12.28,10.49,-.16*w+.066*wind,.13+.09*wind,.16*wind));
   add('tieFold',chain(neck,-4.51,-12.26,10.49,-.17*w+.087*S(time*3.47+.81),.014*wind,.08*wind));
   add('purse',chain(hips,0,0,0,.055*weight,.02*stride,-.061*stride));
@@ -313,8 +390,8 @@ window.courierParts=function(phase=0,moving=false,time=0,reach=0){
     const shin=chain(mat(kx,ky,kz,0,-atan2(ax-kx,kz-az)),0,0,0,atan2(ay-ky,hypot(kz-az,ax-kx)));
     add('shin'+suffix,shin);
     add('foot'+suffix,mat(ax,ay,az,pitch,0,-.104*d));
-    const upper=add('upper'+suffix,chain(chest,18.73*d,0,44.57,-.177-.52*stride*d-(w?0:.038*breath)+r*(d>0?1.354:-.115),-.161*d,-.021*d));
-    add('fore'+suffix,chain(upper,0,0,-24.54,.516-.174*d*stride+.092*r,.128*d-.055*r,-.109*d))
+    const upper=add('upper'+suffix,chain(chest,18.73*d,0,44.07-.64*d*(1-w),-.199-.52*stride*d-(w?0:.053*breath+.103*d)+r*(d>0?1.354:-.115),-(.165+.023*breath)*d,-.067*d));
+    add('fore'+suffix,chain(upper,0,0,-24.54,.532-.174*d*stride+.092*r+(1-w)*(.14*d+.055*S(time*1.97)),.154*d-.055*r,-.184*d))
   }
   return out;
 };

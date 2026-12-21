@@ -176,7 +176,7 @@ function Harbour(canvas,gl) {
      gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,0,0);
     });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,part.indices,gl.STATIC_DRAW);
-    pieces.set(key,entry={vao,mat:new Float32Array(16),count:part.indices.length});
+    pieces.set(key,entry={vao,mat:new Float32Array(16),count:part.indices.length,face:/^(face|eyes|head|sellerEyes|jasmine|eyelids|lids)$/.test(part.id)});
    }
    const m=part.matrix,x=entry.mat;x.set(m);
    for(let i=0;i<16;i+=4){x[i]=m[i]*a+m[i+1]*b;x[i+1]=-m[i]*b+m[i+1]*a}
@@ -186,7 +186,9 @@ function Harbour(canvas,gl) {
  }
  function drawParts(program,parts){
   for(const part of parts){
-   gl.bindVertexArray(part.vao);gl.uniformMatrix4fv(program.l.transform,false,part.mat);
+   gl.bindVertexArray(part.vao);
+   if(program===world)gl.vertexAttrib1f(3,part.face?18:15);
+   gl.uniformMatrix4fv(program.l.transform,false,part.mat);
    gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_INT,0);
   }
  }

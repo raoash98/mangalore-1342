@@ -1,11 +1,12 @@
 /* The landing • A rope carrier. The shoulder and gripping arm take the load together. */
 (function(){
 'use strict';
-const {begin,end,parts,mat,chain,band,turned,ball,cord,grid,seq,hex,mul,v,norm,cross}=window.portSculptor();
+const {begin,end,parts,mat,chain,band,turned,ball,cord,grid,seq,hex,mul,v,norm,cross,makeFace,blink}=window.portSculptor();
 const {sin:S,cos:C,PI}=Math,T=PI*2,skin=0x92452a,light=0xb45c37,umber=0x722f22,
       ink=0x24191c,hair=0x1f191d,red=0xd33c20,brick=0x8f2519,flame=0xfd6632,
       gold=0xfabb3e,gilt=0xffdc84,cream=0xffe1a4,indigo=0x243a62,navy=0x132443;
 const cache={};
+makeFace(true);
 function borrowed(src){
   if(cache[src.id])return cache[src.id];
   const cols=src.colours.slice(),recolour=new Map([[0xac5936,skin],[0xcd7746,light],[0x823b29,umber]]);
@@ -113,16 +114,16 @@ window.boatmanParts=function(phase=0,moving=false,time=0,attention=0){
  const hips=pose.belt.matrix;
  const torso=chain(hips,0,0,.38*S(2.72*time)+.37*adjust,-.045-.033*walk,.077+.019*weight+.041*adjust,-.122*stride);
  const neck=chain(torso,-.76,1.33,67.01,.029-.048*gesture+.018*S(time*1.6),-.093,.13*S(.91*time)*(1-gesture)+.073*stride);
- use('face',neck);add('curls',neck);
+ add('face',neck);add('eyes',blink(neck,time,true));add('curls',neck);
  add('ribbons',chain(neck,3.1,-12.23,5.17,-.11*walk+.11*S(3.41*time),.12*S(time*2.28),.15*S(time*2.92)));
  add('torso',torso);add('wrap',hips);
  add('lap',chain(hips,0,0,3.19,.36*Math.abs(stride)+.037*S(time*1.7),.04*weight));
  const heft=chain(torso,0,0,1.82*adjust,.033*adjust+.017*weight,.028*adjust,.025*adjust);
  add('coir',heft);add('carry',heft);
  for(const d of ['L','R']){add('dhoti',pose['thigh'+d].matrix);out[out.length-1].id='dhoti'+d;use('shin'+d);use('foot'+d)}
- const arm=chain(torso,18.62,0,44.7,-.156-.49*stride-.041*S(time*2.04)+.156*gesture,-.135-.08*gesture);
+ const arm=chain(torso,18.62,0,44.7,-.227-.49*stride-.059*S(time*2.04)+.156*gesture,-.135-.08*gesture);
  use('upperR',arm);
- use('foreR',chain(arm,0,0,-24.54,.39-.161*stride+.65*gesture,.104,-.07));
+ use('foreR',chain(arm,0,0,-24.54,.533-.161*stride+.65*gesture+.073*S(time*2.13),.104,-.07));
  return out
 };
 })();

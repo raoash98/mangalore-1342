@@ -242,7 +242,7 @@ void main(){
   c=mix(c,cream,.863*stripe(wp.z*6.,.026));
  }else if(m==13){
   c=mix(vec3(.247,.257,.338),vec3(.714,.441,.23),.4+.38*sin(uv.x*7.));
- }else if(m==15){
+ }else if(m==15||m==18){
   // Three pigment values sit over the rounded form. The brightest stripe
   // follows the rim of the silhouette as it turns, like the edge of a gold leaf.
   vec3 V=normalize(eye-wp),L=normalize(vec3(-slope,1.));
@@ -259,14 +259,23 @@ void main(){
   c+=paint*vec3(1.,.93,.8)*(.207*direct+.116*bright+.115*max(0.,incidence)*(1.-shade));
   c+=vec3(1.,.71,.31)*(rim*.16+glint*(.044+.36*metal));
   c+=vec3(.075,.027,.01)*max(0.,-n.z);
+  // Keep the warmth of reflected light on skin, with softer changes in value
+  // across cheeks and eyelids than on gold, painted wood or dyed fabric.
+  float skinTone=smoothstep(.09,.26,paint.r-paint.g)*(1.-smoothstep(.46,.65,paint.g))*(1.-smoothstep(.42,.60,paint.r-paint.g));
+  float face=m==18?1.:0.;
+  float wrap=smoothstep(-.76,.97,incidence);
+  vec3 warm=paint*mix(vec3(.776,.712,.727),vec3(1.254,1.16,1.052),wrap*(1.-shade*.55));
+  warm+=vec3(.056,.021,.011)*smoothstep(.14,.85,n.z+.2)+vec3(.083,.04,.012)*rim;
+  c=mix(c,warm,(.4+.48*face)*skinTone);
+  if(m==18)c+=paint*vec3(.059,.05,.034)*(1.-metal);
   s=1.;
  }else{
   c=mix(c,paint,.21);
  }
  c*=s+speck.g*.066+speck.r*.04+stain*.067;
- if(m!=15&&wp.z<2.85&&m!=6&&m!=12)c*=mix(vec3(1.),vec3(.665,.604,.7),castShade(wp,.0016));
+ if(m!=15&&m!=18&&wp.z<2.85&&m!=6&&m!=12)c*=mix(vec3(1.),vec3(.665,.604,.7),castShade(wp,.0016));
  c=mix(c,vec3(.641,.442,.269),.28*smoothstep(28.,132.,d));
- frag=vec4(c,1.);
+ frag=vec4(c,m==18?.31:m==15?.65:1.);
 }
 `;
 const finishFS=shaderHeader+`
@@ -279,7 +288,10 @@ float value(vec3 p){return dot(p,vec3(.265,.593,.142));}
 float z(vec2 p){return 1.0001-texture(depthMap,p).r;}
 void main(){
  vec2 u=vec2(pixel.x,0.),v=vec2(0.,pixel.y);
- vec3 c=texture(colourMap,uv).rgb;
+ vec4 surface=texture(colourMap,uv);
+ vec3 c=surface.rgb;
+ float portrait=1.-smoothstep(.36,.61,surface.a);
+ float human=1.-smoothstep(.72,.91,surface.a);
  float f=z(uv);float l=z(uv-u),r=z(uv+u),b=z(uv-v),t=z(uv+v);
  float contour=max(abs(l+r-2.*f),abs(b+t-2.*f))/f;
  float edge=smoothstep(.011,.081,contour);
@@ -288,10 +300,11 @@ void main(){
  float mottle=texture(grain,gl_FragCoord.xy*.00167).g-.5;
  float fine=fibre.r-.5;
  vec3 ink=vec3(.126,.057,.048);
- float stroke=max(.89*edge,.56*smoothstep(.143,.452,sheen));
+ float stroke=max((.89-.16*portrait)*edge,(.56-.32*portrait-.057*human)*smoothstep(.143,.452,sheen));
+ float tooth=1.-.31*human-.33*portrait;
  c=mix(c,ink,stroke*(.936+.24*fine));
- c+=.135*fine+.10*(fibre.g-.5)+.128*mottle;
- c=mix(c,vec3(.997,.79,.341),.39*smoothstep(.896,.99,fibre.r+.39*(fibre.g-.5)));
+ c+=tooth*(.135*fine+.10*(fibre.g-.5)+.128*mottle);
+ c=mix(c,vec3(.997,.79,.341),.39*tooth*smoothstep(.896,.99,fibre.r+.39*(fibre.g-.5)));
  c*=1.-.136*dot(uv-.5,uv-.5);
  frag=vec4(c,1.);
 }

@@ -15,54 +15,112 @@ const axis=(p,q,len)=>{
   return m
 };
 begin();
-// Head, carved cheeks, lids and the eyes painted on the curvature of the face.
-turned(skin,[[-10.3,2.3,3.7,0,3.96],[-8.6,5,6.35,0,2.59],[-5.2,7.13,7.91,0,1.55],[-2,8.55,8.71,0,1.32],[.3,8.7,9.3,0,.65],[4.4,8.94,9.45,0,.14],[8,7.72,8.66,0,-.45],[11.4,5.1,5.63]],24);
-ball(hair,0,-3.86,2.08,9.42,7.4,11.34,20,12);
-ball(hair,0,-1.39,7.08,9.6,10.64,7.36,22,10);
-ball(hair,0,-11.58,-3.62,8.7,6.9,7.89,18,10);
-for(let s of [-1,1]){
-  for(let j=0;j<5;j++){
-    cord(lock,curve(17,u=>{
-      let a=u*PI*.99,h=7.15+j*.91-(7.25-.67*j)*u;
-      let f=sqrt(Math.max(.1,1-((h-7.08)/7.36)**2));
-      return [s*(9.71*f*S(a)+.25),-1.39+10.76*f*C(a),h]
-    }),.126,4);
-    cord(lock,curve(10,u=>[s*8.72*C(u*PI/2)*C(.175*j),-11.68-7*S(u*PI/2)*C(.175*j),-3.62+7.9*S(.175*j)]),.16,4)
-  }
-  ball(skin,s*8.62,.45,-1.76,1.77,1.58,3.57);
-  const line=(x,z)=>.59+9.48*sqrt(1-(x/8.94)**2)-.079*z;
-  function eye(t,off,scale){
-    grid(t,[-1,0,1].map(k=>curve(15,u=>{
-      const x=4.35+scale*(u-.5)*6.64,z=1.05+.98*(u-.5)+k*scale*(.094+1.61*S(u*PI));
-      return [s*x,line(x,z)+off,z]
-    })),false)
-  }
-  eye(ink,.14,1.08);eye(cream,.352,.809);
-  ball(ink,s*4.03,9.52,1,1.15,.707,1.38,12,7);
-  ball(cream,s*3.69,10.12,1.51,.26,.23,.32);
-  cord(ink,[[s*1.41,9.76,3.84],[s*3.54,9.17,4.36],[s*5.62,8.17,4.49],[s*7.7,5.62,3.38]],[.19,.47,.47,.13]);
-  cord(ink,[[s*6.3,7.55,2.2],[s*7.51,6,2.01],[s*8.19,4.25,2.51]],[.38,.41,.092]);
-  ball(shade,s*.95,11,-3.15,.73,.53,.41);
-  cord(red,[[0,9.96,-5.64],[s*.76,9.84,-5.5],[s*2.54,9.11,-5.46]],[.28,.49,.12]);
-  ball(bronze,s*9.22,1.26,-4.74,2.13,1.24,2.61,14,8);
-  ball(gold,s*9.33,1.64,-4.63,2.08,1.24,2.39,14,8);
-  ball(red,s*9.87,2.48,-4.65,.91,.73,1.04);
-  ball(gilt,s*9.35,1.4,-7.41,.84,.79,.93);
-  for(let i=0;i<5;i++){
-    const a=1.37+.325*i,x=9.81*s*S(a),y=-9+8.08*C(a),z=-.8+2.4*S(i*.97);
-    for(let j=0;j<5;j++){
-      const b=T*j/5;
-      ball(cream,x+s*.8*C(b)*C(a),y-.86*C(b)*S(a),z+.91*S(b),.78,.79,.95,6,4)
-    }
-    ball(gold,x+s*.68*S(a),y+.64*C(a),z,.55,.61,.54,6,4)
-  }
+// The surface used for the face is also the reference for lids, brows and lips.
+// Jaw, cheek, temple and crown radii and front-to-back offset are sampled in cm.
+const contour=[[-10.8,1.65,2.15,4.31],[-10.44,2.89,3.7,3.71],[-9.78,3.87,4.96,2.94],
+ [-8.96,4.77,5.92,2.12],[-7.63,5.56,6.96,1.41],[-5.94,6.32,7.88,.96],
+ [-4.53,6.76,8.19,.83],[-2.65,7.18,8.52,.63],[-1.15,7.43,8.64,.49],
+ [0,7.55,8.72,.47],[1.48,7.51,8.96,.36],[3.45,7.61,9.12,.13],
+ [5.71,7.57,9.08,-.18],[7.94,6.92,8.61,-.66],[9.67,5.62,7.21,-.76],[11.43,2.46,4.28,-.75]];
+function rings(z){
+ let i=1;while(i<contour.length-1&&contour[i][0]<z) i++;
+ const p=contour[i-1],n=contour[i],t=(z-p[0])/(n[0]-p[0]);
+ return p.map((v,k)=>v+(n[k]-v)*t)
 }
-turned(light,[[-3.52,1.22,1.14,0,10.21],[-2.58,1.26,2.18,0,10.93],[-1.19,1.11,1.87,0,10.47],[2.54,.61,.55,0,9.51]],9);
-ball(gilt,-1.36,11.64,-3.01,.48,.49,.48);
-ball(red,0,9.51,4.99,.68,.7,.77);
-ball(0xa0291e,0,9.41,-6.15,1.94,.61,.48);
-cord(ink,[[-2,9.32,-5.66],[0,10.03,-5.86],[2,9.32,-5.66]],.18);
+const bump=(u,w,a,b)=>Math.exp(-(u*u/a/a+w*w/b/b));
+function curveFace(x,z){
+ const a=abs(x);
+ return .68*bump(a-3.94,z+2.18,1.93,1.97)  // cheekbones
+     -.56*bump(a-3.17,z,1.74,1.06)          // orbit
+     +.27*bump(a-3.36,z-1.37,2.04,.83)
+     +.51*bump(x,z+5.54,2.82,1.53)
+     +.55*bump(x,z+9.02,2.17,1.18)
+     -.18*bump(x,z+7.43,1.44,.58)
+     +.45*bump(x,z+.3,.9,2.36)
+     +1.16*bump(x,z+1.9,.92,1.88)
+     +.27*bump(a-2.44,z+5.16,1.15,.96)
+}
+function face(x,z){
+ const [,w,d,o]=rings(z),k=sqrt(Math.max(0,1-(x/w)**2));
+ return o+(d+curveFace(x,z))*k
+}
+turned((i,j)=>{
+ const z=-10.8+22.23*j/56,x=rings(z)[1]*C(T*i/60);
+ const w=bump(abs(x)-3.74,z+2.62,2.55,1.48)*Math.max(0,S(T*i/60));
+ const e=bump(abs(x)-3.1,z-.01,2.21,1.33)*Math.max(0,S(T*i/60));
+ return [(.727+.078*w-.107*e),.4-.026*w-.085*e,.231-.022*w-.055*e]
+},curve(57,u=>{const [z,w,d,o]=rings(-10.8+22.23*u); return [z,w,d,0,o]}),60,([x,y,z],a)=>[x,y+curveFace(x,z)*Math.max(0,S(a)),z]);
+ball(hair,0,-4.16,2.17,7.94,6.97,10.18,22,12);
+ball(hair,0,-11.13,-3.69,7.61,6.87,7.19,20,12);
+const hairline=(a,t)=>{
+ const b=-.74+.54*C(a)+.28*C(2*a),r=b+(1.548-b)*t,h=1+.008*C(12*a)*C(r);
+ return [8.63*C(r)*S(a)*h,-.89+10.85*C(r)*C(a)*h,5.51+7.48*S(r)]
+};
+grid((i,j)=>i%6===0?0x29191a:hair,curve(16,t=>seq(60,i=>hairline(i*T/60,t))));
+for(let s of [-1,1]){
+ for(let j=0;j<5;j++){
+  cord(0x54312a,curve(26,u=>hairline(s*(.017+u*2.33),.03+j*.15*(1-.61*u)+.037*S(PI*u))),.081,5);
+  cord(lock,curve(10,u=>[s*7.67*C(u*PI/2)*C(.175*j),-11.17-6.92*S(u*PI/2)*C(.175*j),-3.62+7.21*S(.175*j)]),.11,4)
+ }
+ ball(skin,s*7.37,-.39,-1.66,1.24,1.39,3.08,11,7);
+ ball(shade,s*7.77,.49,-1.59,.66,.48,1.78);
+ // Swept brow, lower lid reflection and eyelid crease.
+ cord(0x37201e,curve(13,u=>{
+  const x=1.21+4.39*u,z=1.32+.57*S(u*PI*.95)+.04*u;
+  return [s*x,face(x,z)+.08,z]
+ }),curve(13,u=>.035+.17*(1-u**4)+.03*S(u*PI)),6);
+ for(const d of [-1,1]){
+  cord(d>0?0x803824:light,curve(13,u=>{
+   const x=1.78+2.89*u,z=.27*(u-.5)+(d>0?.76:-.57)*S(PI*u)**.75+(d>0?.13:-.07);
+   return [s*x,face(x,z)+.04,z]
+  }),curve(13,u=>.02+.065*S(PI*u)),6);
+ }
+ ball(skin,s*1.04,9.35,-3.27,.67,.65,.55,12,7);
+ ball(0x642b1f,s*.83,9.78,-3.55,.37,.36,.21);
+ ball(bronze,s*7.96,.51,-4.47,1.36,1.03,1.76,14,8);
+ ball(gold,s*8.11,.82,-4.39,1.24,1.09,1.58,14,8);
+ ball(red,s*8.47,1.72,-4.34,.59,.47,.71);
+ ball(gilt,s*8.12,.71,-6.19,.56,.54,.62);
+ for(let i=0;i<5;i++){
+  const a=1.37+.325*i,x=8*s*S(a),y=-8.87+7.55*C(a),z=-.72+2.31*S(i*.97);
+  for(let j=0;j<5;j++){
+   const b=T*j/5;
+   ball(cream,x+s*.8*C(b)*C(a),y-.86*C(b)*S(a),z+.91*S(b),.78,.79,.95,6,4)
+  }
+  ball(gold,x+s*.68*S(a),y+.64*C(a),z,.55,.61,.54,6,4)
+ }
+}
+turned((i,j)=>j===0?shade:skin,[[-3.82,.37,.93,0,8.61],[-3.54,.69,1.35,0,9.09],[-3.13,.95,1.74,0,9.54],[-2.66,.85,1.66,0,9.76],[-1.24,.62,1.22,0,9.77],[.25,.47,.74,0,9.28]],16);
+ball(gilt,-1.26,9.97,-3.21,.28,.26,.27);
+ball(red,0,9.35,2.36,.37,.32,.4);
+function smile(u,k){
+ const x=(u-.5)*4.73,w=S(PI*u),z=-5.99+.55*(1-w)+.12*S(2*PI*u)**2+.026*x;
+ const h=k>0?k*(.36+.16*S(2*PI*u)**2):k*.58;
+ return [x,face(x,z)+.065+w*(.26+.13*(1-abs(k))),z+h*(.024+w)]
+}
+grid((i,j)=>[0x9f3829,0xc15b42,0x923124,0x9c3123,0x7b2b26][j],[-1,-.53,0,.5,1].map(k=>curve(25,u=>smile(u,k))),false);
+for(const k of [-1,1])grid(k>0?0x8a3825:0xaf4d31,[0,.32].map(d=>curve(25,u=>add(smile(u,k),[0,-d,0]))),false);
+cord(0x58251f,curve(17,u=>smile(u,0)),curve(17,u=>.042+.046*S(PI*u)),6);
 end('jasmine');
+// Eye surfaces close along the lid line, preserving a narrow dark lash when blinking.
+begin();
+for(const s of [-1,1]){
+ function lidPoint(u,k){
+  const x=1.74+2.98*u,w=S(PI*u),z=.26*(u-.5)+k*(.046+(k>0?.449:.365)*w**.79);
+  return [s*x,face(x,z)+.137+.117*w*(1-abs(k)),z]
+ }
+ grid((i,j)=>{
+  const [x,,z]=lidPoint(i/36,j/12-1),r=hypot(abs(x)-3.05,z-.043);
+  if(r<.345)return 0x241617;
+  if(r<.539)return 0x4a251b;
+  if(r<.6)return 0x291819;
+  return 0xe1c2a0
+ },curve(25,k=>curve(37,u=>lidPoint(u,k*2-1))),false);
+ cord(0x311819,curve(16,u=>lidPoint(u,1)),curve(16,u=>.049+.067*S(PI*u)),6);
+ cord(0x663125,curve(16,u=>lidPoint(u,-1)),curve(16,u=>.021+.036*S(PI*u)),5);
+ ball(cream,s*2.91,face(2.91,.19)+.25,.19,.092,.1,.087,7,4);
+}
+end('sellerEyes');
 // Feet, anklets and pleated skirt. The pleats run all the way through the woven border.
 begin();
 for(const d of [-1,1]){
@@ -71,6 +129,7 @@ for(const d of [-1,1]){
   for(let j=0;j<5;j++)ball(skin,...warp([d*(1.6*j-3.16),13.34-1.64*(j/4)**2,1.57]),1.14-j*.06,2.26-j*.163,1.47-.08*j,7,4);
   band(gold,9.83,3.87,4.42,1.21,14,8.5*d,2.74*d)
 }
+end('feet');begin();
 const pleats=([x,y,z],a)=>{
   const f=(1-z/97),k=1+(.014+f*.041)*C(14*a+.014*z)+.017*S(9*a);
   return [x*k,y*k,z+f*(.97*S(a*3)+.47*S(14*a))];
@@ -105,8 +164,8 @@ for(const d of [-1,1]){
 end('blouse');
 begin();
 turned(skin,[[-2,3.93,3.98],[6,5,5.1],[15,4.91,5.23],[21,4.31,4.57],[27.3,3.56,3.75]],14);
-ball(red,0,0,1,6.42,6.66,6.31,14,8);
-turned(red,[[1,6.42,6.66],[6,6.31,6.45],[12.81,5.76,5.86],[14.6,5.72,5.84]],14);
+ball(red,0,0,.84,6.09,6.18,5.79,14,8);
+turned(red,[[1,6.12,6.23],[6,6.09,6.15],[12.81,5.76,5.86],[14.6,5.72,5.84]],14);
 band(bronze,13.26,6.03,6.1,2.72);band(gold,13.12,6.17,6.24,1.83);band(gilt,12.26,6.19,6.25,.48);
 end('upper');
 begin();
@@ -139,10 +198,10 @@ for(let i=0;i<24;i++){
 }
 for(const d of [-1,1]){
   const p=print(d*30,0);
-  ball(skin,...add(p,[2.58*d,-2.07,-1.59]),4,2.67,4.26,10,6);
+  ball(skin,...add(p,[2.58*d,-2.07,-1.59]),3.72,2.47,4.16,12,8);
   for(let i=0;i<4;i++){
-    const t=add(p,[(3.8-i*1.4)*d,0,.2]);
-    cord(skin,[[1.57*d,-2.54,-2.34],[.62*d,-2.03,1.23],[0,.09,1.46],[-.51*d,1.52,.59],[-.89*d,1.59,-1.45-.51*S(i)]].map(q=>add(t,q)),[.86,.83,.8,.75,.53],7)
+    const t=add(p,[(3.91-i*1.47)*d,0,.2]);
+    cord(skin,[[1.57*d,-2.54,-2.34],[.62*d,-2.03,1.23],[0,.09,1.46],[-.51*d,1.52,.59],[-.89*d,1.59,-1.82-.83*S(i)]].map(q=>add(t,q)),[.86,.83,.8,.75,.53],7)
   }
   cord(light,[add(p,[3.64*d,-2.11,-3.65]),add(p,[2*d,1.01,-4.55]),add(p,[-1*d,1.34,-3.18])],[1.39,1.19,.89],7)
 }
@@ -150,12 +209,18 @@ end('indigo');
 window.sellerParts=function(time=0,attention=0){
   const out=[],put=(name,matrix,id=name)=>{out.push({...parts[name],matrix,id});return matrix};
   const wave=.5+.5*S(time*1.13-.94),raise=.67*wave*wave+.33*attention,breath=S(2.23*time);
-  put('skirt',mat(0,0,0));
-  const base=put('blouse',mat(0,0,88+.22*breath,-.055+.056*raise,-.028*S(.83*time),.061*S(.93*time)));
-  put('jasmine',chain(base,0,.21,62.49,-.27+.26*raise+.08*attention+.021*breath,.054*S(.89*time),.23*S(.92*time+.22)*(1-.77*attention)));
+  put('feet',mat(0,0,0));
+  const balance=1.54*S(.89*time+.13)+.48*S(.38*time+.81);
+  put('skirt',mat(-.14*balance,0,0,.004*S(.71*time),.0127*balance,.028*S(.81*time)));
+  const base=put('blouse',mat(balance,0,88+.32*breath-.18*balance*balance,-.049+.043*raise,-.021*balance,.061*S(.93*time)));
+  const head=put('jasmine',chain(base,0,.21,62.49,-.176+.15*raise+.074*attention+.016*breath,.046*S(.89*time),.19*S(.92*time+.22)*(1-.77*attention)));
+  const eyes=put('sellerEyes',new Float32Array(head)),cycle=(time+.21*S(time*.65))%8.7;
+  const close=Math.min(abs(cycle-2.31),abs(cycle-5.92),abs(cycle-6.32));
+  const opening=.048+.952*Math.min(1,(close/.108)**1.58);
+  for(let i=8;i<11;i++)eyes[i]*=opening;
   const panel=put('indigo',chain(base,.8*S(time),32+8.6*raise,23.5+15.27*raise,.121+.062*S(.82*time),.2*S(.76*time+.34)-.034,.103*S(.83*time)));
   for(let d of [-1,1]){
-    const a=local(base,16.82*d,0,41.23),b=local(panel,33.42*d,print(d*30,0)[1]-2.63,-3.33);
+    const a=local(base,16.11*d,0,41.1),b=local(panel,33.42*d,print(d*30,0)[1]-2.63,-3.33);
     const v=unit(diff(b,a)),bend=[.57*d,0,-1],normal=unit(add(bend,v,-bend.reduce((s,t,i)=>s+t*v[i],0)));
     const elbow=add(add(a,diff(b,a),.5),normal,sqrt(Math.max(0,27.5**2-mag(diff(b,a))**2*.25)));
     put('upper',axis(a,elbow,27.5),'sleeve'+d);
