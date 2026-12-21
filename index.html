@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mangalore · 1342</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="panorama-1.jpg" as="image" fetchpriority="high">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body style="background:#26291f;color:#fffaf2;margin:0">
+<main id="scene" aria-label="Mangalore waterfront">
+<canvas id="world" aria-label="First person view of the waterfront"></canvas>
+<canvas id="flat" hidden aria-label="360° view of the waterfront"></canvas>
+<img id="cover" alt="The empty shoreline between a moored boat and the store" src="cover.jpg" style="width:100%;height:100%;object-fit:cover">
+</main>
+<div id="shade"></div>
+<header class="hud">
+ <div id="place"><h1>Mangalore <span>1342</span></h1><div id="mode">Riverbank · 360°</div></div>
+ <div id="tools">
+ <button id="audio" class="round" aria-label="Turn on sound" title="Sound (M)" aria-pressed="false">
+ <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+ <button id="help" class="round" aria-label="Controls and background" title="Controls and background (?)"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6.6 3L12 13v1.5M12 18v.2"/></svg></button>
+ <button id="full" class="round" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+ <button id="hide" class="round" aria-label="Hide controls" title="Hide controls (H)"><svg viewBox="0 0 24 24"><path d="M3 4l18 16M5 8c-1 .8-2 2-3 4q5 8 13 5.5M9 6Q16 4 22 12l-2.6 3M10 10a3 3 0 0 0 4 4"/></svg></button>
+ </div>
+</header>
+<footer class="hud">
+ <div id="hint"><span class="desk">Drag to look around &nbsp; · &nbsp; W A S D to walk &nbsp; · &nbsp; Scroll to zoom</span><span class="touch">Swipe to look around &nbsp; · &nbsp; Use the circle to walk</span></div>
+ <div id="dock">
+  <button id="switch" title="Switch between walking and the nearest panorama (Space)"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="1.65"/><path d="M6 13l2-4 5-2 3 5 4 1M13 7l-2 7 4 3 1 5M11 14l-2 4-5 3"/></svg><span id="switchText">Walk</span></button>
+  <nav aria-label="Detailed 360° views" id="points"></nav>
+ </div>
+</footer>
+<button id="restore" hidden aria-label="Show controls" title="Show controls (H)"><svg viewBox="0 0 24 24"><path d="M2 12Q12-1 22 12Q12 25 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<div class="touch" id="pad" role="group" aria-label="Drag this circle to walk"><i></i></div>
+<div role="status" id="notice" hidden></div>
+<dialog id="guide" aria-labelledby="guideTitle">
+ <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ <h2 id="guideTitle">The landing</h2>
+ <p>The path follows the river past the moored boats. Turn inland at the steps to enter the store, or continue past the leaning palm and turn right towards the cloth stalls.</p>
+ <dl>
+ <dt>Walk</dt><dd class="desk">W A S D &nbsp;·&nbsp; Shift to go faster</dd><dd class="touch">Drag the circle</dd>
+ <dt>Look</dt><dd class="desk">Drag or use the arrow keys</dd><dd class="touch">Swipe the view</dd>
+ <dt>Zoom</dt><dd class="desk">Scroll or use + and −</dd><dd class="touch">Pinch with two fingers</dd>
+ <dt>360° views</dt><dd>Choose a location below<span class="desk"> or press 1 to 4</span></dd>
+ <dt class="desk">Nearest view</dt><dd class="desk">Space when walking</dd>
+ <dt class="desk">Hide controls</dt><dd class="desk">H &nbsp;·&nbsp; R returns to the riverbank</dd>
+ </dl>
+ <p>Each 360° view is a still render you can turn in. Walking switches to a lighter 3D version of the same place. In the store, turn back towards the river to see the doorway frame the boats.</p>
+ <p class="note">An interpretation of a trading landing at Mangalore around 1342. The buildings, shoreline and weather are inferred. The detailed area covers about 30 metres square.</p>
+</dialog>
+<noscript><p style="position:fixed;bottom:20%;left:10%;background:#201e18;padding:12px">Enable JavaScript and reload this page to explore the waterfront.</p></noscript>
+<script src="project.js"></script>
+<script src="geometry.js"></script>
+<script src="shaders.js"></script>
+<script src="engine.js"></script>
+<script src="walk.js"></script>
+<script src="sound.js"></script>
+<script src="views.js"></script>
+<script src="app.js"></script>
+</body></html>
