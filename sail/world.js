@@ -286,8 +286,69 @@ function makeWorld(canvas){
   P(c,'M0 -1 Q.066 -.13 .81 0 Q.08 .17 0 1 Q-.1 .12 -.81 0 Q-.09 -.12 0 -1Z','#fff4b3');
   c.restore()
  }
+ function danger(g){
+  for(const a of g.hazards){
+   const x=a.x-L,d=g.x-a.x;
+   if(x>W+98||x< -350)continue;
+   const h=sailCourse.threat(a,g),spent=g.struck.has(a);
+   if(a.kind==='crate'){
+    if(!spent){ellipse(x+15,base+1,43,4,'#351323a0');put(quayCrate,x,base,1,1,now)}
+   }else if(a.kind==='load'){
+    // The lowest tassel stays clear of a running character's head.
+    c.save();c.translate(h.x-L,base+h.y);
+    c.rotate(-.024*cos(g.t*2.6+a.x)+(spent&&g.hit?.23*g.hit:0));quayLoad(c,now);c.restore()
+   }else{
+    c.save();c.translate(x+133,base-206);
+    P(c,'M-30 -2Q90 0 135 -17L136 -4Q82 5 27 8L-19 6Z','#50202a','#351023',2.2);
+    P(c,'M-23 0Q64 2 135 -16',null,'#ffb345',2.5);
+    P(c,'M110 -12Q87 -114 103 -120Q118 -112 121 -14L125 -10Z','#173b32',ink,1.2);
+    for(let j=0;j<4;j++){
+     c.save();c.translate(105,-13);c.rotate(1.2*j-1.8);
+     P(c,'M-2 1Q-16 -39 7 -72Q20 -22 -2 1','#15523c','#183735',1.2);
+     P(c,'M-1 0L7 -65',null,'#e0a441',1.1);c.restore()
+    }
+    for(const p of [-24,38,48,81]){
+     R(c,p,-2,3,10,gold);O(c,p+1,9,2.14,light)
+    }
+    sailMonkey(c,now,h.act);c.restore();
+    if(d<-13&&d>-450){
+     c.save();c.translate(x,base-2);
+     const u=clamp((d+355)/350),pulse=sin(now*10);
+     c.globalAlpha=clamp((d+420)/70);
+     ellipse(0,0,38+3*pulse,7,'#b02e19');ellipse(0,0,27,3.9,'#ffca36');
+     R(c,-28,-1,56,2,'#f93920');
+     c.translate(0,-32-4*pulse);
+     c.scale(1+.12*u,1+.12*u);
+     P(c,'M0 -19L19 0L0 19L-19 0Z','#c12725','#ffecb0',2.3);
+     P(c,'M-2.3 -10H2.3L1.56 2H-1.56Z',light);O(c,0,7.3,2.45,light);
+     c.restore()
+    }
+    if(h.live&&d>-184&&!spent){
+     const X=h.x-L,Y=base+h.y;
+     c.save();c.lineCap='round';
+     for(let i=3;i>0;i--){
+      const prev=sailCourse.threat(a,{x:max(a.x-184,g.x-i*7)});
+      c.globalAlpha=(4-i)*.141;
+      O(c,prev.x-L,base+prev.y,16-i*1.5,i===1?'#ff5a18':light)
+     }
+     c.restore();
+     put(sailCoconut,X,Y,1,1,(184+d)/255)
+    }
+   }
+  }
+  // A long channel gets a blue arched sash inlaid in the launch pier.
+  for(const a of course.gaps){
+   if(a.wind||a.w<200)continue;
+   const x=a.x-L;if(x< -40||x>W+84)continue;
+   c.save();c.translate(x-38,base+28);
+   P(c,'M-36 -13H36V9L0 21L-36 9Z',blue,gold,2);
+   P(c,'M-22 4Q0 -19 22 4Q0 -6 -22 4Z',light);
+   P(c,'M-19 4L0 13L19 4M0 9V3',null,light,1.7);c.restore()
+  }
+ }
+
  function pickup(g){
-  for(const a of course.coins){
+  for(const a of g.coins){
    const x=a.x-L;if(x<-28||x>W+28||g.collected.has(a))continue;
    const big=a.value>1,amp=sin(now*3.64+a.x*.024),y=base+a.y+amp*3;
    const size=big?20:15;
@@ -302,11 +363,13 @@ function makeWorld(canvas){
  }
  function fx(name,a,g){
   const {x,y}=a;
+  if(name==='hurt'&&a.cause!=='water'&&a.cause!=='ship')name='impact';
   let n=0;
   switch(name){
    case 'pot':n=14;break;
    case 'gold':n=a.value===3?9:4;break;
    case 'bounce':n=13;break;
+   case 'impact':n=16;break;
    case 'hurt':n=23;break;
    case 'jump':case 'clean':n=5;break;
    case 'win':n=56;break;
@@ -316,7 +379,7 @@ function makeWorld(canvas){
    const vx=(random()-.31)*(name==='win'?677:292),vy=-random()*(name==='win'?819:440);
    const r=(random()+.52)*(name==='pot'?7:4);
    const life=.27+random()*.46+(name==='win'?1:0);
-   effects.push({x,y:y+(name==='pot'?-22:name==='dive'?-54:-5),vx,vy,r,life,left:life,spin:(random()-.5)*17,name,i})
+   effects.push({x,y:y+(name==='pot'?-22:name==='dive'||name==='impact'?-54:-5),vx,vy,r,life,left:life,spin:(random()-.5)*17,name,i})
   }
  }
  function fragments(dt){
@@ -327,6 +390,7 @@ function makeWorld(canvas){
    c.save();c.globalAlpha=min(1,a.left*5);c.translate(a.x-L,base+a.y);c.rotate(a.spin*a.left);
    c.scale(a.r,a.r);
    if(a.name==='pot')P(c,'M-.8 .86 L-.78 -.88 L.97 -.5L.5 .35Z',a.i%2?red:'#6c242a',gold,.17);
+   else if(a.name==='impact')P(c,'M0 -1L1 0 0 1 -1 0Z',a.i%2?'#cf3623':ink,light,.25);
    else if(a.name==='hurt')P(c,'M0 -1 Q-2 .82 0 1 Q1.64 1 0 -1',a.i%2?light:'#8cdbcf');
    else if(a.i%3===0)shine(0,0,1.4);
    else P(c,'M-1 0Q.31 -1.2 1 -.41 Q.62 .63 -1 0',a.i%2?gold:light);
@@ -345,7 +409,7 @@ function makeWorld(canvas){
    }
   }
   function hero(b,X,Y){
-   b.save();b.translate(X,Y);const s=.285;
+   b.save();b.translate(X,Y);if(g.hit>0&&!g.fall)b.rotate(-.27*g.hit);const s=.285;
    b.scale(s*(1+g.squash*.089),s*(1-.115*g.squash));sailRunner(b,now,g.phase,g.won?0:1,g.won?0:1,g.air,g.vy,g.glide,g.dive);b.restore()
   }
   source.setTransform(2,0,0,2,151,268);source.clearRect(-80,-142,161,161);
@@ -355,6 +419,7 @@ function makeWorld(canvas){
   sc.drawImage(sprite,0,0);
   sc.globalCompositeOperation='source-in';R(sc,0,0,304,296,'#fff0c6');
   c.save();
+  if(g.invuln>0&&!g.fall)c.globalAlpha=.76+.24*cos(now*23);
   if(g.fall){c.beginPath();c.rect(0,0,W,base+79);c.clip()}
   for(let i=0;i<6;i++){
    const angle=i*PI/3;
@@ -424,7 +489,7 @@ function makeWorld(canvas){
    base=H*(view>1.25?.762:.726)+min(airY*.62,H*.182);
    horizon=H*.468+airY*.22;
    if(g.hit>.4)c.translate(sin(now*108)*g.hit*2.6,cos(now*64)*g.hit*3);
-   backdrop(g);foreground(g);pickup(g);runner(g);fragments(dt);
+   backdrop(g);foreground(g);pickup(g);danger(g);runner(g);fragments(dt);
    if(g.zone===3){
     c.save();c.globalAlpha=.4;
     for(let j=0;j<62;j++){

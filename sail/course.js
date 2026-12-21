@@ -40,7 +40,7 @@ function build(){
     arc(r+8,-39,reach,a.power*a.power/3300,7,true)
    }
   }else{
-   gaps.push({x,w});arc(x-50,-55,w+105,85,5,true)
+   gaps.push({x,w});arc(x-50,-55,w+105,w>200?108:85,w>200?9:5,true)
   }
   edge=x+w
  }
@@ -49,55 +49,102 @@ function build(){
   row(x+28,-y-38,max(2,floor(w/44)),42,true)
  }
  function pot(...xs){for(const x of xs)pots.push({x,y:0,style:pots.length%3})}
- // The spice market teaches a plain leap before the first sewn canopy.
- row(58,-38,3);pot(194);gap(472,89);
- // Leave enough ground between a drop and the next jump for a fresh tap.
- gap(970,153,'cloth',756);balcony(1108,244,107);
- gap(1496,105);pot(1763);
- gap(2000,256,'elephant',810);balcony(2360,149,126);
- gap(2675,105);pot(2896);gap(3095,130,'cloth');
- // Temple rooftops. The lower course remains open beneath the lintels.
- balcony(3234,217,114);balcony(3551,223,184);gap(3615,112);
- pot(3896);gap(4120,117);
- gap(4495,130,'cloth',826);balcony(4635,268,137);balcony(4985,182,210);
- gap(4868,126);pot(5148);gap(5362,114);
- gap(5730,256,'elephant',826);balcony(6092,278,123);
- gap(6359,136);pot(6610);
- // The grove. Fronds are springs. The top trail is a chain of branches.
- gap(6825,179,'palm',806);balcony(7025,271,121);balcony(7340,270,199);
- gap(7300,123);gap(7730,195,'palm',785);
- gap(8235,133);pot(8465);
- gap(8615,182,'palm',822);balcony(8824,193,128);
- gap(9032,187,'palm',795);balcony(9240,229,148);balcony(9550,323,221);
- gap(9450,133);gap(9880,150);pot(10167);
- // First gust can be ridden without jumping. Longer leaps follow it.
- gap(10455,252,'wind');gap(11003,210,'net',810);
- balcony(11205,252,138);gap(11421,134);pot(11685);
- // Even a late landing on a spring needs time to settle before the next gap.
- gap(11930,263,'wind');gap(12360,175,'net',753);
- gap(12830,145);gap(13167,188,'net',810);
- balcony(13355,308,121);gap(13655,146);pot(13923);
- // Quayside, then across the sails to the departing dhow.
- gap(14203,158);gap(14670,255,'elephant',828);
- balcony(15075,221,135);gap(15125,149);pot(15402);
- gap(15515,189,'cloth',805);gap(16058,149);
- gap(16476,242,'wind');gap(17010,162,'net',761);
- balcony(17192,194,107);gap(17408,149);pot(17658);
- const last=finish-173;
- surface(edge,last-edge,0,'land',4);gaps.push({x:last,w:173});arc(last-54,-56,273,90,7,true);
+ // The first stretch teaches one hazard at a time. Each encounter has
+ // at least a full run-up without an offscreen obstacle on the landing.
+ const hazards=[];
+ const high=x=>hazards.push({x,kind:'load'});
+ const low=x=>hazards.push({x,kind:'crate'});
+ const throwAt=x=>hazards.push({x,kind:'nut'});
+ const switchAt=(x,kind,other,bit)=>hazards.push({x,kind,other,bit});
+ row(68,-41,3);low(430);high(796);gap(1092,101);
+ gap(1490,163,'cloth',750);balcony(1630,233,106);
+ gap(2074,256,'elephant',791);balcony(2445,145,115);
+ throwAt(2780);pot(3022);
+ // A longer crossing requires a glide, then a low line under the sling.
+ low(3325);gap(3725,227);high(4177);
+ switchAt(4496,'crate','nut',1);
+ gap(4860,149,'cloth',822);balcony(5015,260,127);gap(5240,116);
+ throwAt(5675);pot(5880);gap(6100,134);high(6525);
+ // The grove mixes high and low routes with consecutive throws.
+ gap(6802,172,'palm',791);balcony(6983,199,106);gap(7350,119);
+ throwAt(7780);switchAt(8132,'nut','load',2);
+ gap(8420,150,'palm',787);balcony(8620,175,137);
+ high(9020);gap(9304,242);switchAt(9822,'crate','load',1);throwAt(10153);
+ // The fishing village keeps the gusts and nets as opportunities to recover.
+ gap(10455,252,'wind');gap(10991,207,'net',810);balcony(11172,178,138);
+ high(11586);low(11903);gap(12248,263);
+ switchAt(12802,'nut','crate',4);gap(13170,170,'net',779);
+ high(13660);
+ // Keep the sash open across two stacked loads, then drop to the dock.
+ low(14036);low(14154);high(14444);gap(14695,255,'elephant',808);
+ balcony(15105,166,116);switchAt(15493,'crate','nut',2);
+ gap(15797,175,'cloth',774);throwAt(16356);
+ gap(16686,152);high(17077);low(17374);
+ const last=finish-292;
+ surface(edge,last-edge,0,'land',4);gaps.push({x:last,w:finish-last});arc(last-61,-50,380,108,9,true);
  surface(finish,440,0,'ship',4);
- for(const x of [5188,12892,16144])silks.push({x:x-139,y:19,w:280});
+ for(const x of [3196,13003,16135])silks.push({x:x-133,y:17,w:248});
  const path=floors.filter(a=>a.kind!=='beam').sort((a,b)=>a.x-b.x);
- return {floors,path,gaps,coins,pots,gusts,silks}
+ return {floors,path,gaps,coins,pots,gusts,silks,hazards}
 }
 const course=build();
 const ease=(a,b,spd,dt)=>a+(b-a)*(1-exp(-spd*dt));
-function session(send=()=>{}){
+// The same analytic trajectory drives rendering and contact. A coconut
+// bounces once before reaching the courier. A red mark predicts the crossing.
+function threat(a,g){
+ const d=g.x-a.x;
+ if(a.kind==='crate')return {x:a.x,y:-30};
+ if(a.kind==='load')return {x:a.x+10*sin(g.t*2.6+a.x),y:-120+5*sin(g.t*3.1+a.x)};
+ const handX=72,handY=-245;
+ const act=d< -184?clamp((d+357)/173)*1.25:min(2,1.25+(d+184)/85);
+ const u=(d+184)/129;
+ const bounce=(d+55)/104;
+ const y=u<1?mix(handY,-17,u*u):-17-26*max(0,sin(PI*clamp(bounce)));
+ const x=u<1?a.x+mix(handX,36,u):a.x+36-(d+55)*.66;
+ return {x,y,act,live:d>=-184&&d<=126}
+}
+function session(send=()=>{},variant=0){
  const g={t:0,x:0,y:0,vy:0,v:211,pace:0,rot:0,on:course.path[0],air:0,held:false,heldAt:-10,buffer:0,grace:0,
   glide:0,dive:0,diving:false,gliding:false,jumps:0,phase:0,run:1,squash:0,combo:0,multi:0,graceCombo:0,boost:0,
   lives:3,score:0,points:0,gold:0,pots:0,zone:0,best:0,invuln:0,fall:null,over:false,won:false,hit:0,lastWind:-1,
-  wind:0,collected:new Set(),broken:new Set(),used:new Map(),bounced:0,marker:0};
- const {floors,path,coins,pots,gusts}=course;
+  cause:'',struck:new Set(),cleared:new Set(),warned:new Set(),wind:0,collected:new Set(),broken:new Set(),used:new Map(),bounced:0,marker:0};
+ const {floors,path,pots,gusts}=course;
+ const hazards=g.hazards=course.hazards.map(a=>({...a,kind:(a.bit&variant)?a.other:a.kind}));
+ const coins=g.coins=course.coins.slice();
+ for(const a of hazards){
+  if(a.x===14154)continue;
+  const tall=a.kind==='load',wide=a.x===14036;
+  const n=wide?9:5;
+  for(let i=0;i<n;i++){
+   const u=i/(n-1),x=a.x-(a.x===430?85:99)+(wide?342:185)*u,y=tall?-40:-65-93*4*u*(1-u);
+   if(!coins.some(b=>abs(b.x-x)<23&&abs(b.y-y)<29))coins.push({x,y,value:tall||i!==(n-1)/2?1:3})
+  }
+ }
+ function hurt(cause){
+  g.cause=cause;g.lives--;g.combo=0;g.boost=0;g.hit=1;g.invuln=.84;
+  fire('hurt',{cause})
+ }
+ function avoid(){
+  for(const a of hazards){
+   const d=g.x-a.x;
+   if(d< -400||g.struck.has(a)||g.cleared.has(a))continue;
+   if(d>84){
+    g.cleared.add(a);
+    if(d<92&&g.invuln<0){flow(90);fire('dodge',{a})}
+    continue
+   }
+   if(g.invuln>0||g.y>15)continue;
+   const h=threat(a,g),dx=abs(h.x-g.x);
+   const hit=a.kind==='load'?dx<45&&g.y-83<h.y:
+    a.kind==='crate'?dx<34&&g.y>-51:
+    h.live&&dx<27&&g.y>h.y-13&&g.y-80<h.y+12;
+   if(hit){
+    g.struck.add(a);hurt(a.kind);
+    if(!g.lives){g.over=true;g.score=floor(g.x/6)+g.points;fire('lose');return}
+    break
+   }
+  }
+ }
  function fire(id,data={}){send(id,{x:g.x,y:g.y,...data},g)}
  function award(base){g.points+=Math.round(base*(1+min(7,g.combo)*.25))}
  function flow(value){
@@ -128,10 +175,12 @@ function session(send=()=>{}){
   flow(hard?160:85);fire('bounce',{a,hard})
  }
  function fall(){
-  g.lives--;g.combo=0;g.boost=0;g.hit=1;g.held=false;g.gliding=g.diving=false;
+  g.held=false;g.gliding=g.diving=false;g.grace=0;g.buffer=0;
   const a=path.find(a=>a.x+a.w>g.x+57&&a.x>=g.x-55)||path[path.length-1];
-  g.fall={t:0,x:g.x,y:g.y,to:max(a.x+min(a.w*.4,69),g.x+52),a};
-  g.on=null;fire('hurt');
+  const last=a.kind==='ship';
+  // Fall back onto the launch pier. A rescue can never board the ship.
+  g.fall={t:0,x:g.x,y:g.y,to:last?finish-541:max(a.x+min(a.w*.4,69),g.x+52),a:last?path[path.length-2]:a};
+  g.on=null;hurt(last?'ship':'water');
  }
  function land(a){
   const hard=g.diving;
@@ -165,7 +214,7 @@ function session(send=()=>{}){
    const u=clamp((f.t-.11)/.71);
    g.x=mix(f.x,f.to,u);g.y=mix(f.y,f.a.y,u)-sin(u*PI)*148;g.vy=-600*cos(u*PI)+144;
    g.glide=0;g.dive=0;
-   if(u>=1){g.fall=null;g.invuln=.7;land(f.a)}
+   if(u>=1){g.fall=null;g.invuln=.7;land(f.a);if(g.cause==="ship")fire("retry")}
   }else{
    g.x+=g.v*dt;
    if(g.on){
@@ -208,6 +257,7 @@ function session(send=()=>{}){
     g.broken.add(a);g.pots++;flow(65);fire('pot',a)
    }
   }
+  if(!g.fall&&!g.won&&g.lives>0)avoid();
   const z=zone(g.x);if(g.zone!==z){g.zone=z;fire('gate',{z})}
   g.wind=max(0,g.wind-dt);
   g.glide=ease(g.glide,g.gliding?1:0,18,dt);
@@ -220,5 +270,5 @@ function session(send=()=>{}){
  }
  return {g,move,press,release}
 }
-window.sailCourse={districts,gates,finish,zone,course,session,clamp,mix}
+window.sailCourse={threat,districts,gates,finish,zone,course,session,clamp,mix}
 })();

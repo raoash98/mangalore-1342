@@ -5,7 +5,7 @@ const $=s=>document.getElementById(s);
 const {min,max,ceil,exp,floor}=Math;
 const {course,districts,clamp,session,finish}=sailCourse;
 const canvas=$('scene'),board=$('board'),world=sailWorld(canvas),audio=window.sailSound;
-const scoreKey='lastSail.quay.best';
+const scoreKey='lastSail.race.best';
 const jumpKeys=['Space','ArrowUp','KeyW'];
 const nice=n=>n.toLocaleString('en-GB');
 const mobile=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0;
@@ -13,11 +13,44 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
 const stateOf=(el,name,yes)=>{if(el.classList.contains(name)!==yes)el.classList.toggle(name,yes)};
 let mode='title',game,clock=0,acc=0,prev=-1,stamp=0,ticket=null,source=null,callUntil=0,best=0,high=false,lock=0;
-let low=0,quality=1,latestW=0,latestH=0,lastAspect=0;
+let variant=0,low=0,quality=1,latestW=0,latestH=0,lastAspect=0;
 const hearts=Array.from($('health').children),bar=$('distance').firstElementChild;
 try{best=max(0,Number(localStorage.getItem(scoreKey))||0)}catch(_){}
 function hint(text,seconds=1.6){
  set($('signal'),text);callUntil=clock+seconds;
+}
+const loss={
+ crate:'Jump over the red crates.',
+ load:'Stay on the ground under hanging cargo.',
+ nut:'Jump over the red target as the coconut falls.',
+ water:'Hold longer to glide across the water.',
+ ship:'Hold the last jump until you’re over the deck.'
+};
+const cues=[
+ [221,425,mobile?'Tap to jump over the crate':'Jump over the crate'],
+ [537,813,'Stay low under hanging cargo'],
+ [891,1073,'Jump across the gap'],
+ [2425,2788,'Coconut! Jump over the target'],
+ [3535,3726,'Hold to glide across'],
+ [3890,4096,'Release to drop under the load'],
+ [9038,9281,'Hold to cross the channel'],
+ [12013,12225,'Hold to cross the channel'],
+ [13782,14018,'Glide over both crates'],
+ [17472,17708,'Hold to glide onto the ship']
+];
+function guide(g){
+ if(g.fall||g.over||g.won||g.t<.4||g.hit>0)return;
+ for(const [start,end,words] of cues){
+  if(g.x<start)break;
+  if(g.x<end&&!g.warned.has(start)){
+    hint(words,(end-g.x)/g.v+.19);g.warned.add(start);break
+  }
+ }
+ for(const a of g.hazards){
+  if(a.kind==='nut'&&a.x-g.x<309&&a.x>g.x&&!g.warned.has(a)){
+   audio.fx('gate');g.warned.add(a)
+  }
+ }
 }
 function hud(){
  const g=game.g;
@@ -29,9 +62,13 @@ function hud(){
  bar.style.transform='scaleX('+clamp(g.x/finish)+')'
 }
 function event(id,data,g){
- if(id==='gate')hint(districts[g.zone]+'  ✦  '+(g.zone+1)+' / 5',1.18);
- if(id==='hurt')hint(g.lives===1?'One life left':g.lives===2?'Two lives left':'',g.lives?.91:0);
- if(id==='bounce'&&g.bounced===1)hint('Hold to glide  ·  Release to dive',1.84);
+ if(id==='gate'&&g.zone!==4)hint(districts[g.zone]+'  ✦  '+(g.zone+1)+' / 5',1.06);
+ if(id==='hurt'){
+  const label={load:'Cargo',crate:'Crate',nut:'Coconut',ship:'Missed the deck',water:'In the water'}[data.cause];
+  hint(g.lives?label+'  ·  −1 ♥':'',g.lives?.77:0);
+ }
+ if(id==='retry')hint('Try again  ·  Hold to glide',1.42);
+ if(id==='bounce'&&g.bounced===1)hint('Hold to glide  ·  Release to dive',1.69);
  if(id==='wind'&&g.lastWind===0)hint('Ride the monsoon',1.12);
  if(id==='win'||id==='lose'){
   g.endedAt=clock;source=null;high=g.score>best;callUntil=0;
@@ -52,9 +89,11 @@ function stage(next){
  audio.update(mode,g.zone,g.combo);
  if(cover){
   set($('record'),best?'Best  '+nice(best):'');
-  $('teaser').innerHTML=mobile?'Tap to jump <em>✦</em> Hold to glide':'Click to jump <em>✦</em> Hold to glide'
+  $('teaser').innerHTML='Catch the ship <em>✦</em> Three hits and you’re out'
  }else if(!play){
-  set($('heading'),help?'Catch the ship':pause?'Paused':win?'Aboard!':'Missed the ship');
+  set($('heading'),help?'Catch the ship':pause?'Paused':win?'Aboard!':'Out of hearts');
+  $('cause').hidden=!over;
+  if(over)set($('cause'),loss[g.cause]||'Follow the gold to the ship.');
   set($('chapter'),help?'The Last Sail':districts[g.zone]);
   $('manual').hidden=!help;$('results').hidden=help;
   if(!help){
@@ -68,11 +107,11 @@ function stage(next){
  prev=-1;acc=0;wake()
 }
 function reset(){
- game=session(event);world.reset();clock=0;low=0;callUntil=0;lock=0;high=false;
+ game=session(event,variant);world.reset();clock=0;low=0;callUntil=0;lock=0;high=false;
 }
 function start(){
- reset();stage('run');hud();
- hint(mobile?'Tap to jump across the water':'Click or press Space to jump',2.3);
+ reset();variant=(variant+5)%8;stage('run');hud();
+ hint(mobile?'Tap to jump  ·  Hold to glide':'Click or Space to jump  ·  Hold to glide',1.5);
  audio.fx('start')
 }
 function home(){reset();stage('title')}
@@ -166,7 +205,7 @@ function tick(now){
     game.move(1/120);acc-=1/120;
     if(g.won||g.over)break
    }
-   if(g.x>finish-472&&g.x<finish-342&&!g.marker){g.marker=1;hint('Jump aboard!',1.68)}
+   guide(g)
    if(now>0&&g.t>1.2){
     low=gap>24?low+1:max(0,low-1);
     if(low>=30&&quality>.7){quality*=.82;low=0;resize()}
